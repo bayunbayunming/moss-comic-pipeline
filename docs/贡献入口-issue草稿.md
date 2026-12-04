@@ -1,5 +1,8 @@
 # 贡献入口：8 条 issue 草稿（直接复制到 GitHub 开 issue）
 
+> ✅ **已完成：2026-12-04，这 8 条已全部开到仓库 Issues（#4–#11），并打好 `good first issue` / `help wanted` 标签。**
+> 本文保留作模板 —— 以后要再加新的入门任务，照这个格式写。
+
 > 用法：GitHub 仓库页 → Issues → New issue → 选对应模板或空白 → 把下面的**标题**和**正文**贴进去 → 右侧 Labels 选标明的标签 → Create。
 > 标签（Labels）如果仓库里还没有，先在 Issues → Labels 里建一个，名字必须完全一致：`good first issue`、`help wanted`。
 

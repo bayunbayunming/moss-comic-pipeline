@@ -1,5 +1,8 @@
 # Discussions 开场帖（三类板块各一篇）
 
+> ✅ **已完成：2026-12-04，Discussions 已启用，三篇开场帖已发出并置顶**（Show and tell / Q&A / Ideas）。
+> 本文保留作模板 —— 以后要改规矩，直接编辑对应 Discussion 正文即可。
+
 > 用法：仓库 Settings → 勾上 **Discussions** → Discussions 页 → 新建分类（Categories）：`Showcase`、`Q&A`、`Ideas` → 各发一篇下面正文，并 **Pin** 到分类顶部。
 >
 > 为什么值得做：**Showcase 比任何「欢迎贡献」都有效** —— 别人跑出好看的一页会想晒，晒出来就是给下一个人「这东西真能出页」的证据。

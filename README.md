@@ -51,7 +51,7 @@
 
 | 你能做的 | 对应目录 / 位置 |
 |---|---|
-| **换台机器跑一遍，把踩到的坑告诉我** | [Issues](/issues/new/choose) → 报错模板 |
+| **换台机器跑一遍，把踩到的坑告诉我** | [Issues](../../issues/new/choose) → 报错模板 |
 | **试出一句更好用的提示词写法** | [contrib/](contrib/README.md) → 提交一个 md |
 | **把文档翻成英文** | `docs/` 下任意一份，提 PR |
 | **改脚本：加重试 / 加进度 / 写批量** | `scripts/` |
@@ -159,7 +159,7 @@ python scripts/check_update.py
 
 | 你想做什么 | 去哪 |
 |---|---|
-| 报错 / 跑不通 | [Issue：报错模板](/issues/new/choose) |
+| 报错 / 跑不通 | [Issue：报错模板](../../issues/new/choose) |
 | 有实战经验 | 按 [contrib/README.md](contrib/README.md) 提交一个 md（不碰核心文档） |
 | 挑错 / 翻英文 / 改脚本 | [CONTRIBUTING.md](CONTRIBUTING.md) 第三节写了各自的验收标准 |
 | 找活干 | 带 `good first issue` 标签的 issue（[候选清单](docs/贡献入口-issue草稿.md)） |

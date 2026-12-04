@@ -9,11 +9,13 @@
 设计取舍：
 - 只用标准库（不引 requests，少一个依赖）
 - 没网 / 仓库没发 Release 时不报错，只提示「检查失败」，不打断使用
+- 仓库还是私有时，匿名 API 一律返回 404 —— 这不是脚本坏了，转公开后自然正常
 - 不自动下载、不自动覆盖：只给「怎么更新」，由用户决定
 """
 import json
 import pathlib
 import sys
+import urllib.error
 import urllib.request
 
 # 换成你自己的仓库
@@ -51,9 +53,17 @@ def main():
 
     try:
         data = latest_release(repo)
+    except urllib.error.HTTPError as e:
+        if not quiet:
+            if e.code == 404:
+                print("检查失败（404）：仓库还是私有的，或还没发 Release。")
+                print("私有仓库匿名 API 读不到，转公开后这个脚本才有效。")
+            else:
+                print(f"检查失败：HTTP {e.code}")
+        return 0
     except Exception as e:
         if not quiet:
-            print(f"检查失败（可能没网，或仓库还没发 Release）：{e}")
+            print(f"检查失败（可能没网）：{e}")
         return 0
 
     remote = str(data.get("tag_name", "")).lstrip("v")
