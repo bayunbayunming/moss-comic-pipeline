@@ -115,7 +115,7 @@ python run_batch.py prompts/xxx.txt --seeds 660101 660102 660103 660104 660105 \
 
 ## 验收
 1. 同一份分镜分别导出两种格式
-2. 用官方 `skills/moss-image-prompt-enhancer/scripts/compile_prompt.py` 编译模型格式，不报错
+2. 用官方的 `compile_prompt.py`（在 OpenMOSS/MOSS-Image 仓库的 `skills/` 下）编译模型格式，不报错
 3. 同 seed 各跑一张，版式位置一致（允许细节差异）
 ```
 

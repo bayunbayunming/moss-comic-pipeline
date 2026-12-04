@@ -4,6 +4,14 @@
 
 ## [未发布]
 
+### 修复
+- 许可证口径统一：代码与文档均为 MIT；`fonts/` 补 SIL OFL 1.1 全文（`fonts/OFL.txt`），
+  此前 README 声称文档 CC BY 4.0 但仓库里没有对应文件
+- README 的 Issues 链接改回相对路径（`../../issues/new/choose`）——开头的 `/` 在 GitHub
+  的 blob 视图下会被拼成 `blob/main/issues/...` 而 404
+- `scripts/settings.example.json` 增加 `_注意` 字段；安装文档加粗提示「看到 C:/ComfyUI 就是还没改」
+- 贡献草稿里指向官方 `compile_prompt.py` 的路径写法纠正（原文写成仓库内 skills/ 路径）
+
 ### 计划
 - 批量测试脚本（一次跑多 seed，出联系表）
 - 整本质检（页数、分辨率、灰度读数汇总）

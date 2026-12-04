@@ -1,4 +1,5 @@
 {
+  "_注意": "下面三个路径改成你自己的；如果还是 C:/ComfyUI 就说明你还没改，脚本会报「找不到图」",
   "comfy_host": "http://127.0.0.1:8188",
   "comfy_input": "C:/ComfyUI/input",
   "comfy_output": "C:/ComfyUI/output",

@@ -175,10 +175,10 @@ CI 自动跑：Python 语法、JSON 校验、本机路径隐私扫描、误提�
 
 | 对象 | 许可 |
 |---|---|
-| 代码（`.py` / `.html`） | MIT，见 [LICENSE](LICENSE) |
-| 文档（`.md`） | CC BY 4.0 |
-| `fonts/` 内字体 | 各自 OFL，见 [fonts/FONTS.md](fonts/FONTS.md) |
-| 模型权重 | Apache-2.0（**不随仓库分发**） |
+| 代码（`.py` / `.html`） | **MIT**，见 [LICENSE](LICENSE) |
+| 文档（`.md`） | **MIT**（与代码同一份许可） |
+| `fonts/` 内字体 | 各自 **SIL OFL 1.1**，许可全文见 [fonts/OFL.txt](fonts/OFL.txt)，每个字体的来源见 [fonts/FONTS.md](fonts/FONTS.md) |
+| 模型权重 | Apache-2.0（**不随仓库分发**，只给下载指引） |
 
 ## 致谢
 
