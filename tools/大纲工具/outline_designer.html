@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>大纲可视化 · 页卡编排</title>
+<style>
+  :root{
+    --bg:#141417;--panel:#1c1c21;--line:#2e2e36;--fg:#e8e8ee;--dim:#8b8b98;
+    --acc:#ff4d4d;--cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--blue:#60a5fa;--pink:#f472b6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+    font:13px/1.6 "Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+  body{display:flex;flex-direction:column}
+  #app{display:flex;flex:1;min-height:0}
+  #foot{flex:0 0 26px;background:#101014;border-top:1px solid var(--line);color:#6a6a76;
+    font-size:11px;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #foot b{color:#8b8b98;font-weight:600}
+  select{height:26px}
+  /* 左栏收窄 */
+  #side{width:216px;flex:0 0 216px;background:var(--panel);border-right:1px solid var(--line);padding:8px;overflow-y:auto}
+  /* 中栏列表 */
+  #mid{flex:0 0 380px;display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--line)}
+  /* 右栏放大 */
+  #right{flex:1;background:var(--panel);padding:10px 14px;overflow-y:auto;min-width:0}
+  #top{height:40px;flex:0 0 40px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--panel)}
+  #list{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
+  h4{margin:0 0 5px;font-size:10.5px;color:var(--dim);letter-spacing:.08em;font-weight:600}
+  .sec{border-bottom:1px solid var(--line);padding-bottom:7px;margin-bottom:7px}
+  .sec:last-child{border-bottom:none}
+  button{background:#2a2a32;color:var(--fg);border:1px solid var(--line);border-radius:5px;
+    padding:4px 8px;cursor:pointer;font:inherit;font-size:12px}
+  button:hover{background:#34343e}
+  button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+  button.w{width:100%;margin-bottom:3px;text-align:left}
+  button.sm{padding:2px 6px;font-size:11px}
+  input[type=text],input[type=number],textarea,select{background:#101014;color:var(--fg);
+    border:1px solid var(--line);border-radius:4px;padding:5px 7px;font:inherit;width:100%}
+  textarea{resize:vertical}
+  label.f{display:block;border:1px dashed var(--line);border-radius:5px;padding:5px;text-align:center;
+    color:var(--dim);cursor:pointer;font-size:11px}
+  label.f:hover{border-color:var(--acc);color:var(--fg)}
+  label.f input{display:none}
+
+  /* ===== 紧凑页卡 ===== */
+  .card{background:#1b1b20;border:1px solid var(--line);border-left:3px solid #35353f;border-radius:4px;
+    padding:4px 7px;cursor:pointer;display:flex;gap:7px;align-items:center;height:34px;overflow:hidden}
+  .card:hover{border-color:#4a4a56}
+  .card.sel{border-color:var(--cyan);border-left-color:var(--cyan);background:#1e2b30}
+  .card.drag{opacity:.35}
+  .card.over-top{box-shadow:inset 0 2px 0 var(--acc)}
+  .card.over-bot{box-shadow:inset 0 -2px 0 var(--acc)}
+  .no{flex:0 0 22px;color:var(--dim);font-variant-numeric:tabular-nums;font-size:11px}
+  .ttl{flex:1;min-width:0;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini{flex:0 0 auto;color:#5c5c68;font-size:10px;white-space:nowrap}
+  .beat{flex:0 0 auto;font-size:10px;padding:0 5px;border-radius:3px;background:#2d2d38;color:var(--dim);white-space:nowrap}
+  .beat.开场{background:#1e3a2e;color:var(--green)}
+  .beat.转折{background:#3a2f1e;color:var(--amber)}
+  .beat.高潮{background:#3a1e22;color:#f87171}
+  .beat.余韵{background:#1e2e3a;color:var(--blue)}
+  .beat.收尾{background:#2c2334;color:var(--pink)}
+
+  /* ===== 右栏编辑 ===== */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .field{margin-bottom:8px}
+  .lab{font-size:10.5px;color:var(--dim);letter-spacing:.05em;margin-bottom:2px;display:flex;justify-content:space-between}
+  .lab i{color:#5c5c68;font-style:normal;font-size:10px}
+  #headline{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  #pageno{font-size:20px;font-weight:700;color:var(--cyan);font-variant-numeric:tabular-nums}
+  #beatbar{height:6px;border-radius:3px;overflow:hidden;display:flex;margin:6px 0 10px;background:#24242c}
+  #beatbar div{height:100%;opacity:.85}
+  .tagrow{display:flex;gap:3px;flex-wrap:wrap}
+  .tagrow button{font-size:11px;padding:2px 8px}
+  .stat{color:var(--dim);font-size:11px}
+  #nav{display:flex;gap:4px;margin-left:auto}
+  #empty{color:var(--dim);padding:30px;text-align:center;font-size:12px}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 左：项目信息 -->
+  <div id="side">
+    <div class="sec">
+      <h4>本子</h4>
+      <input type="text" id="book" placeholder="本子名" style="margin-bottom:4px">
+      <textarea id="theme" placeholder="一句话主题" style="min-height:44px;font-size:12px"></textarea>
+      <input type="text" id="chars" placeholder="角色 A × B" style="margin-top:4px">
+      <div style="display:flex;gap:4px;margin-top:4px">
+        <input type="number" id="plan" placeholder="计划页数" min="1" max="200" style="flex:1">
+        <select id="scale" style="flex:1">
+          <option value="NSFW">NSFW</option><option value="SFW">SFW</option><option value="混合">混合</option>
+        </select>
+      </div>
+      <div class="stat" id="stat" style="margin-top:5px">—</div>
+    </div>
+    <div class="sec">
+      <h4>载入</h4>
+      <label class="f">大纲文件 .json / .md / .txt<input type="file" id="fimp" accept=".json,.md,.txt"></label>
+      <div class="stat" style="margin-top:4px;line-height:1.4">也能直接粘到右侧「批量粘贴」</div>
+    </div>
+    <div class="sec">
+      <h4>操作</h4>
+      <button id="addEnd" class="w p">＋ 末尾加页</button>
+      <div style="display:flex;gap:3px">
+        <button id="dup" class="sm" style="flex:1">复制</button>
+        <button id="del" class="sm" style="flex:1">删除</button>
+      </div>
+      <div style="display:flex;gap:3px;margin-top:3px">
+        <button id="up" class="sm" style="flex:1">↑</button>
+        <button id="down" class="sm" style="flex:1">↓</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h4>导出</h4>
+      <button id="expJson" class="w">大纲 JSON</button>
+      <button id="expMd" class="w">Markdown</button>
+      <button id="expTxt" class="w">复制纯文本</button>
+    </div>
+    <div class="sec">
+      <h4>自动保存</h4>
+      <div class="stat" id="saveTip">已开启（刷新不丢）</div>
+      <button id="clearAll" class="w" style="margin-top:4px">清空全部</button>
+    </div>
+  </div>
+
+  <!-- 中：页卡列表 -->
+  <div id="mid">
+    <div id="top">
+      <b style="font-size:12px">页卡</b>
+      <span class="stat" id="cnt">0</span>
+      <input type="text" id="q" placeholder="搜索…" style="width:100px;margin-left:auto;padding:2px 6px;font-size:11px">
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <!-- 右：编辑（放大） -->
+  <div id="right">
+    <div id="headline">
+      <div id="pageno">—</div>
+      <div style="flex:1">
+        <div class="lab" style="justify-content:flex-start;gap:4px">第 <b id="curNo">—</b> / <span id="total">0</span> 页</div>
+        <input type="text" id="pTitle" placeholder="页标题（如：捧花微笑）" style="font-size:15px;font-weight:600">
+      </div>
+      <div id="nav">
+        <button id="prevP" class="sm">◀</button>
+        <button id="nextP" class="sm">▶</button>
+      </div>
+    </div>
+    <div id="beatbar"></div>
+
+    <div class="field">
+      <div class="lab">节拍 <i>点一下切换，再点取消</i></div>
+      <div class="tagrow" id="beats"></div>
+    </div>
+
+    <div class="field">
+      <div class="lab">这一页讲什么 <i><span id="cntSum">0</span> 字 · 一到两句，只写「谁做了什么、结果如何」</i></div>
+      <textarea id="pSum" style="min-height:74px"></textarea>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <div class="lab">镜头 / 版式意图 <i>景别、角度、有没有破格</i></div>
+        <textarea id="pCam" style="min-height:56px"></textarea>
+      </div>
+      <div class="field">
+        <div class="lab">情绪走向 <i>从…到…</i></div>
+        <textarea id="pMood" style="min-height:56px" placeholder="例：警惕 → 松口 → 失控"></textarea>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="field">
+        <div class="lab">出场角色</div>
+        <input type="text" id="pChars" placeholder="A / B">
+      </div>
+      <div class="field">
+        <div class="lab">道具 · 场景</div>
+        <input type="text" id="pProp" placeholder="水壶、玻璃墙">
+      </div>
+      <div class="field">
+        <div class="lab">时间 · 光</div>
+        <input type="text" id="pLight" placeholder="清晨 / 玻璃顶逆光">
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="field">
+        <div class="lab">拟声 · 台词提示 <i>只写提示，不代写正文</i></div>
+        <input type="text" id="pSfx" placeholder="例：ざわっ（拟声，压在画面左侧）">
+      </div>
+      <div class="field">
+        <div class="lab">备注 · 画面钩子</div>
+        <input type="text" id="pNote" placeholder="例：三道雾痕是这页的节拍点">
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="lab">本页大纲文本 <i>可复制给别人</i></div>
+      <textarea id="pOut" readonly style="min-height:52px;background:#17171c;color:var(--dim)"></textarea>
+    </div>
+
+    <div class="sec">
+      <h4>批量粘贴（一行一页）</h4>
+      <pre style="background:#101014;border:1px solid var(--line);border-radius:4px;padding:5px;
+        font-size:10.5px;color:var(--dim);margin:0 0 4px;white-space:pre-wrap">1. 捧花微笑：温室里她捧着花 [开场]
+第2页 蹲下看花盆 - 光从玻璃顶落下
+P03 圆盘压线｜人物出框 [转折]</pre>
+      <textarea id="paste" style="min-height:64px"></textarea>
+      <div style="display:flex;gap:4px;margin-top:4px">
+        <button id="parse" class="sm" style="flex:1">解析并替换</button>
+        <button id="append" class="sm" style="flex:1">解析并追加</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="foot">
+  <b>提示</b>· 本工具是让你自己做「项目记忆」用的：页卡、节拍、备注都留给你自己回来查。
+  <span style="color:#5c5c68">它不适合直接丢给智能体接手（尤指国内那些模型——读不准长上下文，会把你的备注当正文改掉）。要交接，导出大纲 JSON 再给。</span>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const BEATS = ['开场','铺垫','转折','高潮','余韵','收尾'];
+  const BEAT_COLOR = {'开场':'#34d399','铺垫':'#6b7280','转折':'#fbbf24','高潮':'#f87171','余韵':'#60a5fa','收尾':'#f472b6'};
+  const FIELDS = ['title','beat','sum','cam','mood','chars','prop','light','sfx','note'];
+  const LS = 'outline_designer_v2';
+
+  let pages = [];
+  let sel = -1;
+  let filter = '';
+
+  const blank = () => ({title:'',beat:'',sum:'',cam:'',mood:'',chars:'',prop:'',light:'',sfx:'',note:''});
+  const esc = s => String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+  // ---------- 渲染列表（紧凑） ----------
+  function render(){
+    const list = $('list'); list.innerHTML = '';
+    pages.forEach((p,i) => {
+      if (filter && !((p.title||'') + (p.sum||'') + (p.note||'')).toLowerCase().includes(filter)) return;
+      const d = document.createElement('div');
+      d.className = 'card' + (i===sel?' sel':'');
+      d.draggable = true; d.dataset.i = i;
+      const extra = [p.chars, p.prop].filter(Boolean).join(' · ');
+      d.innerHTML = `<div class="no">${String(i+1).padStart(2,'0')}</div>
+        <div class="ttl">${esc(p.title || '未命名')}</div>
+        ${extra ? `<div class="mini">${esc(extra).slice(0,10)}</div>` : ''}
+        <div class="beat ${esc(p.beat||'')}">${esc(p.beat || '—')}</div>`;
+      d.onclick = () => { sel = i; render(); sync(); };
+      d.ondblclick = e => { e.stopPropagation(); const t = prompt('页标题', p.title||''); if (t!=null){ p.title=t; render(); sync(); save(); } };
+      d.ondragstart = e => { d.classList.add('drag'); e.dataTransfer.setData('text/plain', String(i)); };
+      d.ondragend = () => d.classList.remove('drag');
+      d.ondragover = e => {
+        e.preventDefault();
+        const r = d.getBoundingClientRect();
+        const after = (e.clientY - r.top) > r.height/2;
+        d.classList.toggle('over-bot', after); d.classList.toggle('over-top', !after);
+      };
+      d.ondragleave = () => d.classList.remove('over-top','over-bot');
+      d.ondrop = e => {
+        e.preventDefault(); d.classList.remove('over-top','over-bot');
+        const from = +e.dataTransfer.getData('text/plain');
+        const r = d.getBoundingClientRect();
+        let to = i + ((e.clientY - r.top) > r.height/2 ? 1 : 0);
+        if (isNaN(from) || from === to || from === to-1) return;
+        const [it] = pages.splice(from,1);
+        if (from < to) to--;
+        pages.splice(to,0,it);
+        sel = to; render(); sync(); save();
+      };
+      list.appendChild(d);
+    });
+    // 顶部统计与节拍条
+    const plan = +$('plan').value || 0;
+    $('cnt').textContent = pages.length + ' 页';
+    $('total').textContent = pages.length;
+    $('stat').textContent = `已排 ${pages.length} 页` + (plan ? ` / 计划 ${plan} · ${pages.length<plan?'差 '+(plan-pages.length):(pages.length>plan?'多 '+(pages.length-plan):'正好')}` : '');
+    const bar = $('beatbar'); bar.innerHTML = '';
+    pages.forEach(p => {
+      const d = document.createElement('div');
+      d.style.flex = '1';
+      d.style.background = BEAT_COLOR[p.beat] || '#34343e';
+      d.title = `${p.title || ''} ${p.beat || ''}`;
+      bar.appendChild(d);
+    });
+  }
+
+  // ---------- 右侧表单 ----------
+  function sync(){
+    const p = pages[sel];
+    $('pageno').textContent = p ? String(sel+1).padStart(2,'0') : '—';
+    $('curNo').textContent = p ? (sel+1) : '—';
+    $('total').textContent = pages.length;
+    if (!p){
+      FIELDS.forEach(f => { const el = $('p'+f[0].toUpperCase()+f.slice(1)); if (el) el.value=''; });
+      $('beats').innerHTML = ''; $('pOut').value = ''; $('cntSum').textContent = 0;
+      return;
+    }
+    $('pTitle').value = p.title || '';
+    $('pSum').value = p.sum || '';
+    $('pCam').value = p.cam || '';
+    $('pMood').value = p.mood || '';
+    $('pChars').value = p.chars || '';
+    $('pProp').value = p.prop || '';
+    $('pLight').value = p.light || '';
+    $('pSfx').value = p.sfx || '';
+    $('pNote').value = p.note || '';
+    $('cntSum').textContent = (p.sum || '').replace(/\s/g,'').length;
+    $('beats').innerHTML = '';
+    BEATS.forEach(b => {
+      const btn = document.createElement('button');
+      btn.textContent = b;
+      if (p.beat === b){ btn.style.background = BEAT_COLOR[b]; btn.style.borderColor = BEAT_COLOR[b]; btn.style.color = '#111'; }
+      btn.onclick = () => { p.beat = (p.beat === b ? '' : b); render(); sync(); save(); };
+      $('beats').appendChild(btn);
+    });
+    $('pOut').value = oneLine(sel);
+  }
+
+  function oneLine(i){
+    const p = pages[i]; if (!p) return '';
+    const bits = [];
+    bits.push(`${i+1}. ${p.title || '未命名'}`);
+    if (p.beat) bits[0] += ` [${p.beat}]`;
+    if (p.sum) bits.push(p.sum);
+    if (p.cam) bits.push('镜头：' + p.cam);
+    if (p.mood) bits.push('情绪：' + p.mood);
+    if (p.chars || p.prop || p.light) bits.push([p.chars, p.prop, p.light].filter(Boolean).join('｜'));
+    if (p.sfx) bits.push('字：' + p.sfx);
+    if (p.note) bits.push('备注：' + p.note);
+    return bits.join('\n');
+  }
+
+  // ---------- 编辑绑定 ----------
+  const bind = (id, field) => {
+    const el = $(id); if (!el) return;
+    el.oninput = () => {
+      const p = pages[sel]; if (!p) return;
+      p[field] = el.value;
+      if (field === 'title') render();
+      if (field === 'sum') $('cntSum').textContent = el.value.replace(/\s/g,'').length;
+      $('pOut').value = oneLine(sel);
+      save();
+    };
+  };
+  bind('pTitle','title'); bind('pSum','sum'); bind('pCam','cam'); bind('pMood','mood');
+  bind('pChars','chars'); bind('pProp','prop'); bind('pLight','light');
+  bind('pSfx','sfx'); bind('pNote','note');
+
+  ['book','theme','chars','plan','scale'].forEach(id => {
+    const el = $(id); if (!el) return;
+    el.addEventListener('input', () => { render(); save(); });
+  });
+  $('q').oninput = e => { filter = e.target.value.trim().toLowerCase(); render(); };
+
+  // ---------- 增删改排 ----------
+  function move(from, to){
+    if (to < 0 || to >= pages.length) return;
+    const [it] = pages.splice(from,1); pages.splice(to,0,it);
+    sel = to; render(); sync(); save();
+  }
+  $('addEnd').onclick = () => { pages.push(blank()); sel = pages.length-1; render(); sync(); save(); };
+  $('dup').onclick = () => { if (sel<0) return; pages.splice(sel+1,0,JSON.parse(JSON.stringify(pages[sel]))); sel++; render(); sync(); save(); };
+  $('del').onclick = () => { if (sel<0) return; pages.splice(sel,1); sel = Math.min(sel, pages.length-1); render(); sync(); save(); };
+  $('up').onclick = () => { if (sel>0) move(sel, sel-1); };
+  $('down').onclick = () => { if (sel>=0 && sel<pages.length-1) move(sel, sel+1); };
+  $('prevP').onclick = () => { if (sel>0){ sel--; render(); sync(); } };
+  $('nextP').onclick = () => { if (sel<pages.length-1){ sel++; render(); sync(); } };
+
+  // ---------- 解析一行一页 ----------
+  function parseLines(text){
+    const out = [];
+    text.split(/\r?\n/).forEach(raw => {
+      let line = raw.trim();
+      if (!line) return;
+      line = line.replace(/^[-*+•]\s*/,'').replace(/^#{1,6}\s*/,'');
+      let m = line.match(/^(?:第\s*)?(\d{1,3})\s*(?:页|P\d*|p\d*|[.、)）:：])\s*(.*)$/);
+      if (!m) m = line.match(/^P?(\d{1,3})\s+(.*)$/);
+      if (!m){
+        if (out.length) out[out.length-1].note = (out[out.length-1].note ? out[out.length-1].note+'；' : '') + line;
+        return;
+      }
+      let body = m[2].trim(), title = body, sum = '';
+      const sep = body.match(/^(.*?)\s*(?:：|:|\||｜|——|—|\s-\s)\s*(.*)$/);
+      if (sep){ title = sep[1].trim(); sum = sep[2].trim(); }
+      let beat = '';
+      const bm = body.match(/[\[\(（【](开场|铺垫|转折|高潮|余韵|收尾)[\]\)）】]/);
+      if (bm){ beat = bm[1]; title = title.replace(bm[0],'').trim(); sum = sum.replace(bm[0],'').trim(); }
+      out.push(Object.assign(blank(), {title, beat, sum}));
+    });
+    return out;
+  }
+  $('parse').onclick = () => { const ps = parseLines($('paste').value); if (!ps.length) return alert('没解析出页'); pages = ps; sel = 0; render(); sync(); save(); };
+  $('append').onclick = () => { const ps = parseLines($('paste').value); if (!ps.length) return alert('没解析出页'); pages = pages.concat(ps); sel = pages.length - ps.length; render(); sync(); save(); };
+
+  // ---------- 导入 ----------
+  $('fimp').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const txt = String(r.result);
+      try{
+        if (/\.json$/i.test(f.name)) loadJson(JSON.parse(txt));
+        else { const ps = parseLines(txt); if (!ps.length) return alert('没解析出页'); pages = ps; sel = 0; render(); sync(); save(); }
+      }catch(err){ alert('导入失败：' + err.message); }
+    };
+    r.readAsText(f,'utf-8');
+  };
+  function loadJson(j){
+    const pick = x => Object.assign(blank(), {
+      title: x.title || x.name || '',
+      beat: x.beat || '',
+      sum: x.sum || x.summary || x.desc || '',
+      cam: x.cam || x.camera || '',
+      mood: x.mood || '', chars: x.chars || '', prop: x.prop || '',
+      light: x.light || '', sfx: x.sfx || '', note: x.note || ''
+    });
+    if (Array.isArray(j)) pages = j.map(pick);
+    else {
+      $('book').value = j.book || j.title || '';
+      const m = j.meta || {};
+      $('theme').value = m['主题'] || m.theme || j.theme || '';
+      $('chars').value = m['角色'] || m.chars || j.chars || '';
+      $('plan').value = m['页数'] || m.pages || j.pages || '';
+      $('scale').value = m['尺度'] || m.scale || 'NSFW';
+      pages = (j.pages || j.outline || j.list || []).map(pick);
+    }
+    sel = pages.length ? 0 : -1;
+    render(); sync(); save();
+  }
+
+  // ---------- 导出 ----------
+  function metaObj(){
+    return {'主题':$('theme').value.trim(),'角色':$('chars').value.trim(),
+      '页数': +$('plan').value || pages.length, '尺度': $('scale').value};
+  }
+  $('expJson').onclick = () => {
+    const j = {schema:'outline/1', book:$('book').value.trim(), meta:metaObj(),
+      pages: pages.map((p,i)=>Object.assign({no:i+1}, p))};
+    dl(JSON.stringify(j,null,2),'outline.json','application/json');
+  };
+  $('expMd').onclick = () => {
+    const L = ['# ' + ($('book').value.trim() || '本子大纲'), ''];
+    const m = metaObj();
+    L.push(`- 主题：${m['主题']||'—'}`,`- 角色：${m['角色']||'—'}`,`- 页数：${m['页数']}`,`- 尺度：${m['尺度']}`,'');
+    pages.forEach((p,i) => {
+      L.push(`## 第 ${i+1} 页${p.title?' · '+p.title:''}${p.beat?'　['+p.beat+']':''}`);
+      if (p.sum) L.push(p.sum);
+      ['cam:镜头','mood:情绪','chars:角色','prop:道具','light:光','sfx:字','note:备注'].forEach(k => {
+        const [f,lab] = k.split(':'); if (p[f]) L.push(`- ${lab}：${p[f]}`);
+      });
+      L.push('');
+    });
+    dl(L.join('\n'),'outline.md','text/markdown');
+  };
+  $('expTxt').onclick = () => {
+    const s = pages.map((p,i)=>`${i+1}. ${p.title}${p.sum?'：'+p.sum:''}${p.beat?' ['+p.beat+']':''}`).join('\n');
+    navigator.clipboard?.writeText(s).then(()=>alert('已复制 '+pages.length+' 行'), ()=>{});
+  };
+  function dl(text,name,type){
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));
+    a.download = name; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }
+
+  // ---------- 自动保存 ----------
+  let saveTimer = 0;
+  function save(){
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try{
+        localStorage.setItem(LS, JSON.stringify({
+          book:$('book').value, theme:$('theme').value, chars:$('chars').value,
+          plan:$('plan').value, scale:$('scale').value, pages, sel
+        }));
+        $('saveTip').textContent = '已保存 ' + new Date().toLocaleTimeString();
+      }catch(e){ $('saveTip').textContent = '保存失败（存储已满？）'; }
+    }, 400);
+  }
+  function restore(){
+    try{
+      const s = localStorage.getItem(LS); if (!s) return false;
+      const j = JSON.parse(s);
+      $('book').value = j.book || ''; $('theme').value = j.theme || '';
+      $('chars').value = j.chars || ''; $('plan').value = j.plan || '';
+      $('scale').value = j.scale || 'NSFW';
+      pages = (j.pages || []).map(p => Object.assign(blank(), p));
+      sel = Math.min(j.sel ?? 0, pages.length-1);
+      return pages.length > 0;
+    }catch(e){ return false; }
+  }
+  $('clearAll').onclick = () => {
+    if (!confirm('清空全部页与项目信息？')) return;
+    localStorage.removeItem(LS);
+    pages = [blank()]; sel = 0;
+    $('book').value=''; $('theme').value=''; $('chars').value=''; $('plan').value='';
+    render(); sync(); save();
+  };
+
+  // ---------- 键盘 ----------
+  window.addEventListener('keydown', e => {
+    if (/input|textarea|select/i.test(e.target.tagName)) return;
+    if (e.key === 'ArrowUp'){ e.altKey ? $('up').click() : $('prevP').click(); e.preventDefault(); }
+    if (e.key === 'ArrowDown'){ e.altKey ? $('down').click() : $('nextP').click(); e.preventDefault(); }
+    if (e.key === 'Delete'){ $('del').click(); e.preventDefault(); }
+  });
+
+  // ---------- 启动 ----------
+  if (!restore()){ pages = [blank()]; sel = 0; }
+  render(); sync();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,170 @@
+{
+  "schema": "typeset-job/1",
+  "image": "底图.png",
+  "width": 1024,
+  "height": 1536,
+  "fontDir": "./fonts",
+  "boxes": [
+    {
+      "size": 42,
+      "lineGap": 1.1,
+      "stroke": 2,
+      "vertical": true,
+      "rotate": 0,
+      "fill": "white",
+      "align": "center",
+      "punct": "auto",
+      "id": 1,
+      "text": "サンプル台詞",
+      "bbox": [
+        110,
+        120,
+        470,
+        330
+      ],
+      "bubble": "wave",
+      "bFill": "#ffffff",
+      "bAlpha": 0.9,
+      "bLine": "#111111",
+      "bW": 4
+    },
+    {
+      "size": 38,
+      "lineGap": 1.1,
+      "stroke": 2,
+      "vertical": true,
+      "rotate": 0,
+      "fill": "white",
+      "align": "center",
+      "punct": "auto",
+      "id": 2,
+      "text": "見出しの例",
+      "bbox": [
+        560,
+        140,
+        950,
+        360
+      ],
+      "bubble": "thought",
+      "bFill": "#ffffff",
+      "bAlpha": 0.72,
+      "bLine": "#333333",
+      "bW": 3
+    },
+    {
+      "size": 54,
+      "lineGap": 1.1,
+      "stroke": 2,
+      "vertical": false,
+      "rotate": -6,
+      "fill": "white",
+      "align": "center",
+      "punct": "auto",
+      "id": 3,
+      "text": "ざわっ",
+      "bbox": [
+        80,
+        760,
+        420,
+        940
+      ],
+      "bubble": "spike",
+      "bFill": "#ffffff",
+      "bAlpha": 1.0,
+      "bLine": "#000000",
+      "bW": 6
+    },
+    {
+      "size": 34,
+      "lineGap": 1.1,
+      "stroke": 2,
+      "vertical": false,
+      "rotate": 0,
+      "fill": "white",
+      "align": "center",
+      "punct": "auto",
+      "id": 4,
+      "text": "（…）",
+      "bbox": [
+        600,
+        880,
+        960,
+        1030
+      ],
+      "bubble": "rough",
+      "bFill": "#f5f5f5",
+      "bAlpha": 0.85,
+      "bLine": "#222222",
+      "bW": 5
+    },
+    {
+      "size": 40,
+      "lineGap": 1.1,
+      "stroke": 2,
+      "vertical": false,
+      "rotate": 0,
+      "fill": "white",
+      "align": "center",
+      "punct": "auto",
+      "id": 5,
+      "text": "ねえ",
+      "bbox": [
+        120,
+        1180,
+        360,
+        1290
+      ],
+      "bubble": "cloud",
+      "bFill": "#ffffff",
+      "bAlpha": 0.8,
+      "bLine": "#111111",
+      "bW": 3
+    },
+    {
+      "size": 60,
+      "lineGap": 1.1,
+      "stroke": 2,
+      "vertical": false,
+      "rotate": 0,
+      "fill": "white",
+      "align": "center",
+      "punct": "auto",
+      "id": 6,
+      "text": "!",
+      "bbox": [
+        700,
+        1200,
+        860,
+        1320
+      ],
+      "bubble": "double",
+      "bFill": "#ffffff",
+      "bAlpha": 0.95,
+      "bLine": "#000000",
+      "bW": 4
+    },
+    {
+      "size": 38,
+      "lineGap": 1.1,
+      "stroke": 2,
+      "vertical": false,
+      "rotate": 0,
+      "fill": "white",
+      "align": "center",
+      "punct": "auto",
+      "id": 7,
+      "text": "……",
+      "bbox": [
+        380,
+        1330,
+        700,
+        1440
+      ],
+      "bubble": "round",
+      "bFill": "#ffffff",
+      "bAlpha": 0.92,
+      "bLine": "#111111",
+      "bW": 3
+    }
+  ]
+}

@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>分镜设计器 → MOSS Layout JSON</title>
+<style>
+:root{--bg:#151518;--panel:#232329;--line:#383842;--fg:#ececf0;--accent:#ff4d4d;
+  --cpanel:#22d3ee;--cobj:#f59e0b;--cchar:#a78bfa;--ctext:#34d399;}
+*{box-sizing:border-box;}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);overflow:hidden;
+  font:13px/1.5 "Microsoft YaHei",system-ui,sans-serif;user-select:none;}
+#wrap{display:flex;height:100%;}
+#side{width:260px;flex:0 0 260px;background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;overflow-y:scroll;overflow-x:hidden;scrollbar-gutter:stable;}
+#side::-webkit-scrollbar{width:12px;}
+#side::-webkit-scrollbar-track{background:#1b1b20;}
+#side::-webkit-scrollbar-thumb{background:#4a4a56;border-radius:6px;border:2px solid #1b1b20;}
+#side::-webkit-scrollbar-thumb:hover{background:#60606e;}
+#side::-webkit-scrollbar-button:single-button{
+  background:#2f2f38;display:block;height:14px;border-radius:3px;
+  background-repeat:no-repeat;background-position:center;background-size:9px 9px;}
+#side::-webkit-scrollbar-button:single-button:vertical:decrement{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><path d='M4.5 1 L8.5 8 L0.5 8 Z' fill='%23c9c9d2'/></svg>");}
+#side::-webkit-scrollbar-button:single-button:vertical:increment{
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'><path d='M4.5 8 L8.5 1 L0.5 1 Z' fill='%23c9c9d2'/></svg>");}
+#side .sec{padding:9px 10px;border-bottom:1px solid var(--line);}
+#side h4{margin:0 0 7px;font-size:11px;color:#8b8b98;letter-spacing:.5px;font-weight:600;}
+.row{display:flex;flex-wrap:wrap;gap:5px;}
+button{background:#32323a;color:var(--fg);border:1px solid var(--line);border-radius:5px;
+  padding:5px 8px;font-size:12px;cursor:pointer;}
+button:hover{background:#3e3e48;}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+button.w{width:100%;text-align:left;}
+label.f{display:block;background:#32323a;border:1px dashed var(--line);border-radius:5px;
+  padding:6px;text-align:center;font-size:12px;cursor:pointer;}
+label.f:hover{background:#3e3e48;}
+input[type=file]{display:none;}
+input[type=text],input[type=number],textarea,select{
+  width:100%;background:#1b1b20;color:var(--fg);border:1px solid var(--line);
+  border-radius:4px;padding:4px 6px;font:12px/1.45 "Microsoft YaHei",system-ui,sans-serif;}
+textarea{resize:vertical;min-height:52px;}
+.num4{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+#list{flex:1;overflow-y:auto;padding:6px;}
+#list{max-height:132px;overflow-y:auto;margin-bottom:6px;background:#1b1b20;
+  border:1px solid var(--line);border-radius:5px;padding:3px;}
+#list:empty::after{content:"还没有画任何框";display:block;padding:8px;
+  color:#5f5f6b;font-size:11px;text-align:center;}
+.it{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:4px;cursor:pointer;
+  font-size:12px;}
+.it:hover{background:#2c2c34;}
+.it.sel{background:#3a2a2e;outline:1px solid var(--accent);}
+.dot{width:9px;height:9px;border-radius:2px;flex:0 0 9px;}
+.it span.nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c9c9d2;}
+.it span.bx{color:#6f6f7c;font-size:10px;}
+#main{flex:1;position:relative;overflow:hidden;background:#0d0d0f;}
+#cv{position:absolute;left:0;top:0;cursor:crosshair;}
+#bar{position:absolute;left:0;right:0;bottom:0;height:26px;background:#1c1c20;
+  border-top:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 10px;
+  font-size:11px;color:#9a9aa6;}
+#bar b{color:var(--fg);}
+#out{width:100%;height:150px;font:11px/1.4 Consolas,monospace;background:#111116;
+  color:#8ee;border:1px solid var(--line);border-radius:4px;padding:6px;}
+.tag{display:inline-block;padding:1px 5px;border-radius:3px;font-size:10px;color:#111;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="side">
+    <div class="sec">
+      <h4>页（整本多页）</h4>
+      <div id="pageList" style="max-height:96px;overflow-y:auto;background:#1b1b20;border:1px solid var(--line);border-radius:5px;padding:3px;margin-bottom:6px;"></div>
+      <div class="row">
+        <button id="pgAdd" class="sm">＋ 加页</button>
+        <button id="pgDup" class="sm">⧉ 复制页</button>
+        <button id="pgDel" class="sm">✕ 删页</button>
+      </div>
+      <div class="row" style="margin-top:5px;">
+        <button id="pgPrev" class="sm">◀ 上一页</button>
+        <button id="pgNext" class="sm">下一页 ▶</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h4>画布</h4>
+      <div class="row" style="margin-bottom:6px;">
+        <select id="sizeSel" style="flex:1">
+          <option value="1024x1536">1024 × 1536（竖）</option>
+          <option value="1024x1024">1024 × 1024（方）</option>
+          <option value="1536x1024">1536 × 1024（横）</option>
+          <option value="896x1344">896 × 1344（竖·小）</option>
+          <option value="1344x896">1344 × 896（横·小）</option>
+          <option value="768x1152">768 × 1152（省显存）</option>
+          <option value="custom">自定义…</option>
+        </select>
+      </div>
+      <div id="customWrap" style="display:none;margin-bottom:6px;">
+        <div class="num4">
+          <input type="number" id="cw" placeholder="宽" min="256" max="2048" step="16">
+          <input type="number" id="ch" placeholder="高" min="256" max="2048" step="16">
+        </div>
+        <div class="row" style="margin-top:4px;">
+          <button id="applySize" class="sm">应用尺寸</button>
+          <span style="font-size:10px;color:#6a6a76;align-self:center">必须是 16 的倍数</span>
+        </div>
+      </div>
+      <label class="f">载入底图对照（可选）<input type="file" id="fimg" accept="image/*"></label>
+      <div class="row">
+        <button id="toggleUnder" class="on">底图 开</button>
+        <button id="fit">适应</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h4>画什么</h4>
+      <div class="row">
+        <button id="tPanel" class="w on">▦ 画格</button>
+        <button id="tFree"  class="w">✎ 手绘（自由笔，自动取 bbox）</button>
+        <button id="tText"  class="w">T 文字 text</button>
+        <button id="tSel"   class="w">✥ 选择 / 移动</button>
+      </div>
+      <div class="row">
+        <button id="undo" class="w" style="flex:1">↶ 撤销</button>
+        <button id="redo" class="w" style="flex:1">↷ 重做</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h4>选中项</h4>
+      <div class="row" style="margin-bottom:5px;">
+        <input type="text" id="itName" placeholder="格子名称（随便起，方便你自己认）" style="flex:1">
+      </div>
+      <div style="display:flex;gap:4px;margin-bottom:5px;">
+        <select id="selLabel" style="flex:1">
+          <option value="comic_panel">comic_panel</option>
+          <option value="text">text</option>
+        </select>
+        <button id="del" title="删除">✕</button>
+        <button id="dup" title="复制">⧉</button>
+      </div>
+      <div id="list"></div>
+      <div class="num4" style="margin-bottom:5px;">
+        <input type="number" id="bx1" placeholder="x1"><input type="number" id="by1" placeholder="y1">
+        <input type="number" id="bx2" placeholder="x2"><input type="number" id="by2" placeholder="y2">
+      </div>
+      <textarea id="cap" placeholder="这一格的描述（英文；会写进 items[].caption）"></textarea>
+      <div id="textWrap" style="display:none;margin-top:5px;">
+        <input type="text" id="itText" placeholder="气泡里的字（会写进 items[].text，如 んっ…♡）">
+      </div>
+      <div id="shapeWrap" style="margin-top:5px;">
+        <div style="display:flex;gap:4px;">
+          <select id="itShape" style="flex:1">
+            <option value="rect">形状：矩形</option>
+            <option value="ellipse">形状：圆 / 椭圆</option>
+            <option value="parallelogram">形状：平行四边形</option>
+            <option value="trapezoid">形状：梯形</option>
+            <option value="diamond">形状：菱形</option>
+          </select>
+          <button id="shapeWord" title="把形状词插入 caption 末尾">插词</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:5px;">
+        <button id="alLeft" class="sm">左</button>
+        <button id="alHC" class="sm">中</button>
+        <button id="alRight" class="sm">右</button>
+        <button id="alTop" class="sm">上</button>
+        <button id="alVC" class="sm">中</button>
+        <button id="alBottom" class="sm">下</button>
+      </div>
+      <div class="row">
+        <button id="distH" class="sm">水平等距</button>
+        <button id="distV" class="sm">垂直等距</button>
+        <button id="sameSize" class="sm">同尺寸</button>
+      </div>
+      <div class="row" style="margin-top:5px;">
+        <button id="upZ">上移层</button><button id="dnZ">下移层</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h4>整页 summary</h4>
+      <textarea id="sumCap" placeholder="整页一句话：画风 + 场景 + 人物 + 光线（single caption）" style="min-height:44px"></textarea>
+      <div class="row" style="margin-top:5px;">
+        <select id="sumCanvas">
+          <option value="multi_panel">multi_panel</option>
+          <option value="single">single</option>
+          <option value="collage">collage</option>
+        </select>
+      </div>
+      <textarea id="sumMeta" placeholder="meta：版面契约（几层、每层是什么、怎么压、白边+投影分离）+ 硬约束（no colour / no screentone / no equal grid）" style="min-height:36px;margin-top:5px;"></textarea>
+      <button id="fillMeta" class="w" style="margin-top:4px;">插入标准 meta（按模板，可再改）</button>
+    </div>
+
+    <div class="sec" style="border-bottom:none;">
+      <h4>输出</h4>
+      <div id="chk" style="margin-bottom:6px;font-size:11px;line-height:1.65;"></div>
+      <div class="row">
+        <button id="expJson" class="w">① 生成 Layout JSON（复制）</button>
+        <button id="expFull" class="w">①b 生成完整提示词（复制，含 NEG）</button>
+        <button id="dlJson"  class="w">② 下载 JSON</button>
+        <button id="dlTxt"   class="w">②b 下载提示词 .txt（可直接喂 run_prompt）</button>
+        <button id="dlPrev"  class="w">③ 下载框线预览 PNG</button>
+        <button id="saveProj" class="w">保存工程</button>
+        <label class="f" style="margin-top:5px;">载入工程<input type="file" id="fproj" accept=".json,application/json"></label>
+      </div>
+      <textarea id="out" readonly placeholder="点① 生成 JSON"></textarea>
+    </div>
+  </div>
+
+  <div id="main">
+    <canvas id="cv"></canvas>
+    <div id="bar">
+      <span>坐标 <b id="px">–</b></span>
+      <span>元素 <b id="pn">0</b></span>
+      <span>画布 <b id="ps">–</b></span>
+      <span style="margin-left:auto;color:#6a6a76">拖动空白=画框 · 拖框内=移动 · 拖角=缩放 · Delete=删 · 方向键微调</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const main = document.getElementById('main');
+const $ = id => document.getElementById(id);
+const COL = {comic_panel:'#22d3ee', character:'#a78bfa', object:'#f59e0b', text:'#34d399'};
+
+let W = 1024, H = 1536;
+let items = [];          // {label, caption, bbox:[x1,y1,x2,y2]}
+let sel = -1;
+let tool = 'comic_panel';
+let under = null, showUnder = true;
+let scale = 1, ox = 0, oy = 0;
+let mode = null;         // create | move | resize
+let drag = null;
+const HANDLE = 9;        // 屏幕像素
+
+function nextLabel(l){ // 默认名字
+  const n = items.filter(i=>i.label===l).length + 1;
+  return l === 'comic_panel' ? '格 ' + n : '文字 ' + n;
+}
+
+// ---------- 多页 ----------
+// pages[i] = {name, items:[], sel:-1, summary:{caption,meta,canvas}}
+let pages = [{name:'第 1 页', items:[], sel:-1, summary:{caption:'', meta:'', canvas:'multi_panel'}}];
+let curPage = 0;
+
+function curP(){ return pages[curPage]; }
+
+// 把 DOM 里的 summary 收进当前页（切页 / 存档 / 撤销前都要先收）
+function syncSummary(){
+  const p = curP(); if (!p) return;
+  p.summary = { caption: $('sumCap').value, meta: $('sumMeta').value, canvas: $('sumCanvas').value };
+  p.items = items; p.sel = sel;
+}
+function loadPage(i){
+  if (i < 0 || i >= pages.length) return;
+  syncSummary();
+  curPage = i;
+  const p = pages[curPage];
+  items = p.items || (p.items = []);
+  sel = p.items && p.sel >= 0 && p.sel < items.length ? p.sel : (items.length ? items.length-1 : -1);
+  $('sumCap').value = (p.summary && p.summary.caption) || '';
+  $('sumMeta').value = (p.summary && p.summary.meta) || '';
+  $('sumCanvas').value = (p.summary && p.summary.canvas) || 'multi_panel';
+  syncPanel(); draw(); renderPages();
+}
+function renderPages(){
+  const box = $('pageList'); if (!box) return;
+  box.innerHTML = '';
+  pages.forEach((p, i) => {
+    const d = document.createElement('div');
+    d.className = 'it' + (i === curPage ? ' sel' : '');
+    d.style.padding = '3px 6px';
+    const n = (i === curPage) ? items.length : ((p.items||[]).length);
+    d.innerHTML = `<span class="nm">${p.name}</span><span class="bx">${n} 框</span>`;
+    d.onclick = () => loadPage(i);
+    box.appendChild(d);
+  });
+}
+function addPage(copy){
+  syncSummary();
+  const src = curP();
+  const np = {
+    name: '第 ' + (pages.length + 1) + ' 页',
+    items: copy && src ? JSON.parse(JSON.stringify(src.items)) : [],
+    sel: -1,
+    summary: copy && src ? JSON.parse(JSON.stringify(src.summary)) : {caption:'', meta:'', canvas:'multi_panel'}
+  };
+  pages.push(np);
+  loadPage(pages.length - 1);
+  pushHist();
+}
+function delPage(){
+  if (pages.length <= 1){ alert('至少保留一页'); return; }
+  if (!confirm('删除「' + curP().name + '」？')) return;
+  syncSummary();
+  pages.splice(curPage, 1);
+  curPage = Math.max(0, curPage - 1);
+  loadPage(curPage);
+  pushHist();
+}
+
+// ---------- 撤销 / 重做 ----------
+let hist = [], fut = [];
+// 快照包含整本（所有页），所以撤销跨页也能用
+function snap(){
+  syncSummary();
+  return JSON.stringify({pages, cur: curPage});
+}
+function pushHist(){
+  hist.push(snap());
+  if (hist.length > 80) hist.shift();
+  fut.length = 0;
+}
+function applySnap(s){
+  const o = JSON.parse(s);
+  pages = o.pages;
+  curPage = Math.min(o.cur, pages.length - 1);
+  const p = pages[curPage];
+  items = p.items || []; sel = (p.sel != null) ? p.sel : -1;
+  $('sumCap').value = (p.summary && p.summary.caption) || '';
+  $('sumMeta').value = (p.summary && p.summary.meta) || '';
+  $('sumCanvas').value = (p.summary && p.summary.canvas) || 'multi_panel';
+  tintDirty = true;
+  renderPages(); syncPanel(); draw();
+}
+function undo(){
+  if (!hist.length) return;
+  fut.push(snap());
+  applySnap(hist.pop());
+}
+function redo(){
+  if (!fut.length) return;
+  hist.push(snap());
+  applySnap(fut.pop());
+}
+
+// ---------- 视图 ----------
+function resize(){
+  cv.width = main.clientWidth; cv.height = main.clientHeight - 26;
+  fit();
+}
+function fit(){
+  const pad = 16;
+  scale = Math.min((cv.width-pad*2)/W, (cv.height-pad*2)/H);
+  ox = (cv.width - W*scale)/2; oy = (cv.height - H*scale)/2;
+  draw();
+}
+function toImg(e){
+  const r = cv.getBoundingClientRect();
+  return [ (e.clientX-r.left-ox)/scale, (e.clientY-r.top-oy)/scale ];
+}
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+// ---------- 绘制 ----------
+function draw(){
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.fillStyle = '#0d0d0f'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.save(); ctx.translate(ox,oy); ctx.scale(scale,scale);
+  // 页面
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
+  if (under && showUnder){
+    ctx.globalAlpha = 0.34; ctx.drawImage(under,0,0,W,H); ctx.globalAlpha = 1;
+  }
+  // 网格
+  if (scale > 0.25){
+    ctx.strokeStyle = 'rgba(0,0,0,.06)'; ctx.lineWidth = 1/scale;
+    for (let x=0;x<=W;x+=64){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for (let y=0;y<=H;y+=64){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  }
+  // 元素
+  items.forEach((it,i) => {
+    const [x1,y1,x2,y2] = it.bbox;
+    const w = Math.max(1,x2-x1), h = Math.max(1,y2-y1);
+    // 手绘轮廓
+    if (it.pts && it.pts.length > 2){
+      ctx.beginPath();
+      ctx.moveTo(it.pts[0][0], it.pts[0][1]);
+      for (let k=1;k<it.pts.length;k++) ctx.lineTo(it.pts[k][0], it.pts[k][1]);
+      ctx.closePath();
+      ctx.fillStyle = hexA(COL[it.label], 0.22);
+      ctx.fill();
+      ctx.setLineDash([6/scale, 6/scale]);
+      ctx.strokeStyle = COL[it.label];
+      ctx.lineWidth = 2/scale;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      // 外包虚线框
+      ctx.setLineDash([2/scale, 4/scale]);
+      ctx.strokeStyle = 'rgba(255,77,77,.85)';
+      ctx.lineWidth = 1.4/scale;
+      ctx.strokeRect(x1,y1,w,h);
+      ctx.setLineDash([]);
+    }
+    // 按形状铺路径（矩形以外的形状只是视觉辅助，导出的仍是 bbox）
+    const shapePath = () => {
+      const sh = it.shape || 'rect';
+      ctx.beginPath();
+      if (sh === 'ellipse'){
+        ctx.ellipse(x1 + w/2, y1 + h/2, w/2, h/2, 0, 0, Math.PI*2);
+      } else if (sh === 'parallelogram'){
+        const k = w * 0.18;
+        ctx.moveTo(x1 + k, y1); ctx.lineTo(x2, y1); ctx.lineTo(x2 - k, y2); ctx.lineTo(x1, y2); ctx.closePath();
+      } else if (sh === 'trapezoid'){
+        const k = w * 0.18;
+        ctx.moveTo(x1 + k, y1); ctx.lineTo(x2 - k, y1); ctx.lineTo(x2, y2); ctx.lineTo(x1, y2); ctx.closePath();
+      } else if (sh === 'diamond'){
+        ctx.moveTo(x1 + w/2, y1); ctx.lineTo(x2, y1 + h/2); ctx.lineTo(x1 + w/2, y2); ctx.lineTo(x1, y1 + h/2); ctx.closePath();
+      } else {
+        ctx.rect(x1, y1, w, h);
+      }
+    };
+    ctx.fillStyle = hexA(COL[it.label], it.label==='comic_panel'?0.10:0.20);
+    shapePath(); ctx.fill();
+    ctx.strokeStyle = COL[it.label];
+    ctx.lineWidth = (i===sel ? 3.2 : 1.8)/scale;
+    shapePath(); ctx.stroke();
+    // bbox 虚线（提醒真实生效范围）
+    if ((it.shape || 'rect') !== 'rect' && i===sel){
+      ctx.setLineDash([3/scale, 5/scale]);
+      ctx.strokeStyle = 'rgba(255,77,77,.8)'; ctx.lineWidth = 1.2/scale;
+      ctx.strokeRect(x1, y1, w, h); ctx.setLineDash([]);
+    }
+    if (i===sel){
+      ctx.strokeStyle = '#ff4d4d'; ctx.lineWidth = 1.2/scale;
+      ctx.strokeRect(x1,y1,w,h);
+      ctx.fillStyle = '#ff4d4d';
+      for (const [hx,hy] of handlesOf(it)) ctx.fillRect(hx-HANDLE/2/scale, hy-HANDLE/2/scale, HANDLE/scale, HANDLE/scale);
+    }
+    // 标签
+    const fs = Math.max(11, 16/Math.max(scale,0.35));
+    ctx.font = `${fs}px "Microsoft YaHei"`;
+    ctx.fillStyle = it.label==='comic_panel' ? '#0b5f6b' : COL[it.label];
+    const tag = (it.caption || it.label).slice(0,40);
+    ctx.fillText(tag, x1 + 4/scale, y1 + fs + 2/scale);
+  });
+  // 页边
+  ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1/scale;
+  ctx.strokeRect(0,0,W,H);
+  ctx.restore();
+  $('pn').textContent = items.length;
+  $('ps').textContent = W + '×' + H;
+}
+function hexA(hex, a){
+  const n = parseInt(hex.slice(1),16);
+  return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;
+}
+function handlesOf(it){
+  const [x1,y1,x2,y2]=it.bbox;
+  const mx=(x1+x2)/2, my=(y1+y2)/2;
+  return [[x1,y1],[mx,y1],[x2,y1],[x2,my],[x2,y2],[mx,y2],[x1,y2],[x1,my]];
+}
+function hitHandle(it, x, y){
+  const t = HANDLE/scale;
+  const hs = handlesOf(it);
+  for (let i=0;i<hs.length;i++){
+    if (Math.abs(x-hs[i][0])<=t && Math.abs(y-hs[i][1])<=t) return i;
+  }
+  return -1;
+}
+function hitItem(x,y){
+  for (let i=items.length-1;i>=0;i--){
+    const [x1,y1,x2,y2]=items[i].bbox;
+    if (x>=x1 && x<=x2 && y>=y1 && y<=y2) return i;
+  }
+  return -1;
+}
+
+// ---------- 交互 ----------
+cv.addEventListener('pointerdown', e => {
+  const [x,y] = toImg(e);
+  const X = clamp(x,0,W), Y = clamp(y,0,H);
+  if (tool === 'sel'){
+    if (sel >= 0){
+      const hi = hitHandle(items[sel], X, Y);
+      if (hi >= 0){ pushHist(); mode='resize'; drag={hi, ax:X, ay:Y, box:items[sel].bbox.slice()}; cv.setPointerCapture(e.pointerId); return; }
+    }
+    const i = hitItem(X,Y);
+    sel = i; syncPanel(); draw();
+    if (i >= 0){ pushHist(); mode='move'; drag={ax:X, ay:Y, box:items[i].bbox.slice()}; cv.setPointerCapture(e.pointerId); }
+    return;
+  }
+  // 手绘：自由笔，自动取外包 bbox
+  if (tool === 'free'){
+    pushHist();
+    mode = 'free';
+    drag = { pts: [[X,Y]] };
+    items.push({label:'comic_panel', name:nextLabel('comic_panel'), caption:'', bbox:[X,Y,X,Y], pts:[[X,Y]]});
+    sel = items.length-1;
+    syncPanel(); draw();
+    cv.setPointerCapture(e.pointerId);
+    return;
+  }
+  // 新建
+  pushHist();
+  mode = 'create';
+  drag = { ax:X, ay:Y };
+  items.push({label: tool, name: nextLabel(tool), caption:'', bbox:[X,Y,X,Y]});
+  sel = items.length-1;
+  syncPanel(); draw();
+  cv.setPointerCapture(e.pointerId);
+});
+
+cv.addEventListener('pointermove', e => {
+  const [x,y] = toImg(e);
+  $('px').textContent = Math.round(x) + ', ' + Math.round(y);
+  if (!mode) return;
+  const X = clamp(x,0,W), Y = clamp(y,0,H);
+  if (mode === 'free'){
+    const it = items[sel];
+    it.pts.push([X,Y]);
+    let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+    for (const [px,py] of it.pts){ if(px<x1)x1=px; if(py<y1)y1=py; if(px>x2)x2=px; if(py>y2)y2=py; }
+    it.bbox = [x1,y1,x2,y2];
+  } else if (mode === 'create'){
+    const it = items[sel];
+    it.bbox = [Math.min(drag.ax,X), Math.min(drag.ay,Y), Math.max(drag.ax,X), Math.max(drag.ay,Y)];
+  } else if (mode === 'move'){
+    const dx = X-drag.ax, dy = Y-drag.ay;
+    const b = drag.box;
+    let nx1 = b[0]+dx, ny1 = b[1]+dy, nx2 = b[2]+dx, ny2 = b[3]+dy;
+    // 撞边界就停
+    if (nx1<0){ nx2-=nx1; nx1=0; } if (ny1<0){ ny2-=ny1; ny1=0; }
+    if (nx2>W){ nx1-=(nx2-W); nx2=W; } if (ny2>H){ ny1-=(ny2-H); ny2=H; }
+    items[sel].bbox = [nx1,ny1,nx2,ny2];
+  } else if (mode === 'resize'){
+    const b = drag.box.slice();
+    const h = drag.hi;
+    const setX1 = X, setX2 = X, setY1 = Y, setY2 = Y;
+    if (h===0||h===6||h===7) b[0]=Math.min(setX1, b[2]-4);
+    if (h===2||h===3||h===4) b[2]=Math.max(setX2, b[0]+4);
+    if (h===0||h===1||h===2) b[1]=Math.min(setY1, b[3]-4);
+    if (h===4||h===5||h===6) b[3]=Math.max(setY2, b[1]+4);
+    items[sel].bbox = b.map(v=>Math.round(v));
+  }
+  syncPanel(); draw();
+});
+
+cv.addEventListener('pointerup', () => {
+  if (mode === 'free'){
+    const it = items[sel];
+    const w = it.bbox[2]-it.bbox[0], h = it.bbox[3]-it.bbox[1];
+    if (w < 12 || h < 12){ items.splice(sel,1); sel = items.length-1; }
+    else it.bbox = it.bbox.map(Math.round);
+    syncPanel(); draw(); mode = null; drag = null; return;
+  }
+  if (mode === 'create'){
+    const it = items[sel];
+    const w = it.bbox[2]-it.bbox[0], h = it.bbox[3]-it.bbox[1];
+    if (w < 12 || h < 12){ items.splice(sel,1); sel = items.length-1; }
+    else it.bbox = it.bbox.map(Math.round);
+    syncPanel(); draw();
+  }
+  mode = null; drag = null;
+});
+
+// ---------- 面板同步 ----------
+function syncPanel(){
+  const it = items[sel];
+  const dis = !it;
+  ['selLabel','itName','bx1','by1','bx2','by2','cap','del','dup','upZ','dnZ'].forEach(id => $(id).disabled = dis);
+  if (!it){
+    $('selLabel').value = 'comic_panel';
+    $('itName').value = '';
+    ['bx1','by1','bx2','by2'].forEach(id => $(id).value = '');
+    $('cap').value = '';
+    $('itText').value = ''; $('textWrap').style.display = 'none';
+    $('shapeWrap').style.display = 'none';
+  } else {
+    $('selLabel').value = it.label === 'text' ? 'text' : 'comic_panel';
+    $('itName').value = it.name || '';
+    $('bx1').value = Math.round(it.bbox[0]); $('by1').value = Math.round(it.bbox[1]);
+    $('bx2').value = Math.round(it.bbox[2]); $('by2').value = Math.round(it.bbox[3]);
+    $('cap').value = it.caption || '';
+    // 文字项才显示气泡输入
+    $('textWrap').style.display = it.label === 'text' ? 'block' : 'none';
+    $('itText').value = it.text || '';
+    $('shapeWrap').style.display = it.label === 'text' ? 'none' : 'block';
+    $('itShape').value = it.shape || 'rect';
+  }
+  renderList();
+  renderPages();
+}
+function renderList(){
+  const box = $('list');
+  if (!box) return;
+  box.innerHTML = '';
+  items.forEach((it,i) => {
+    const d = document.createElement('div');
+    d.className = 'it' + (i===sel?' sel':'');
+    d.innerHTML = `<div class="dot" style="background:${COL[it.label]||'#22d3ee'}"></div>
+      <span class="nm">${(it.name || it.caption || it.label).slice(0,18)}</span>
+      <span class="bx">${Math.round(it.bbox[2]-it.bbox[0])}×${Math.round(it.bbox[3]-it.bbox[1])}</span>`;
+    d.onclick = () => { sel = i; syncPanel(); draw(); };
+    box.appendChild(d);
+  });
+}
+
+// ---------- 控件 ----------
+const TOOLS = {tPanel:'comic_panel', tFree:'free', tText:'text', tSel:'sel'};
+Object.entries(TOOLS).forEach(([id,l]) => $(id).onclick = () => {
+  tool = l;
+  Object.keys(TOOLS).forEach(k => $(k).classList.toggle('on', TOOLS[k]===l));
+});
+$('itName').oninput = e => { if (items[sel]){ items[sel].name = e.target.value; draw(); renderList(); renderPages(); } };
+$('itText').oninput = e => { if (items[sel]){ items[sel].text = e.target.value; draw(); } };
+$('itText').addEventListener('change', () => { if (items[sel]) pushHist(); });
+$('itShape').onchange = e => {
+  if (!items[sel]) return;
+  pushHist(); items[sel].shape = e.target.value; draw();
+};
+// 形状词（用户点了才插，不自动改文案）
+const SHAPE_WORD = {
+  ellipse: 'the panel is a circular / oval panel, its frame a thick wobbly ink ring',
+  parallelogram: 'the panel is a parallelogram, its top and bottom edges slanting the same way',
+  trapezoid: 'the panel is a trapezoid, its top edge shorter than its bottom edge',
+  diamond: 'the panel is a diamond shaped panel, rotated 45 degrees'
+};
+$('shapeWord').onclick = () => {
+  const it = items[sel]; if (!it) return;
+  const w = SHAPE_WORD[$('itShape').value];
+  if (!w){ alert('矩形不需要插词'); return; }
+  pushHist();
+  it.caption = ((it.caption || '').trim() + ' ' + w).trim();
+  $('cap').value = it.caption; draw();
+};
+// 对齐（相对页面）与等距分布
+function align(mode){
+  const it = items[sel]; if (!it) return;
+  pushHist();
+  const b = it.bbox.slice(), w = b[2]-b[0], h = b[3]-b[1];
+  if (mode === 'left')   { b[0] = 0; b[2] = w; }
+  if (mode === 'hc')     { b[0] = (W - w)/2; b[2] = b[0] + w; }
+  if (mode === 'right')  { b[2] = W; b[0] = W - w; }
+  if (mode === 'top')    { b[1] = 0; b[3] = h; }
+  if (mode === 'vc')     { b[1] = (H - h)/2; b[3] = b[1] + h; }
+  if (mode === 'bottom') { b[3] = H; b[1] = H - h; }
+  it.bbox = b.map(Math.round); syncPanel(); draw();
+}
+['alLeft','alHC','alRight','alTop','alVC','alBottom'].forEach((id, i) => {
+  const modes = ['left','hc','right','top','vc','bottom'];
+  $(id).onclick = () => align(modes[i]);
+});
+function distribute(axis){
+  if (items.length < 3){ alert('至少三个框才能等距分布'); return; }
+  pushHist();
+  const key = axis === 'h' ? 0 : 1, sz = axis === 'h' ? 2 : 3;
+  const sorted = items.slice().sort((a,b) => a.bbox[key] - b.bbox[key]);
+  const first = sorted[0].bbox, last = sorted[sorted.length-1].bbox;
+  const span = (last[key] + last[sz]) - first[key];
+  // 间距 = 总跨度 - 各框尺寸之和，再按份数均分
+  const totalSz = sorted.reduce((s, it) => s + (it.bbox[sz] - it.bbox[key]), 0);
+  const gap = (span - totalSz) / (sorted.length - 1);
+  let cursor = first[key];
+  for (const it of sorted){
+    const len = it.bbox[sz] - it.bbox[key];
+    const b = it.bbox.slice();
+    b[key] = Math.round(cursor); b[sz] = Math.round(cursor + len);
+    it.bbox = b;
+    cursor += len + gap;
+  }
+  syncPanel(); draw();
+}
+$('distH').onclick = () => distribute('h');
+$('distV').onclick = () => distribute('v');
+$('sameSize').onclick = () => {
+  const it = items[sel]; if (!it) return;
+  pushHist();
+  const w = it.bbox[2]-it.bbox[0], h = it.bbox[3]-it.bbox[1];
+  items.forEach(o => { if (o !== it){ o.bbox = [o.bbox[0], o.bbox[1], o.bbox[0]+w, o.bbox[1]+h]; } });
+  syncPanel(); draw();
+};
+// 页按钮
+$('pgAdd').onclick = () => addPage(false);
+$('pgDup').onclick = () => addPage(true);
+$('pgDel').onclick = delPage;
+$('pgPrev').onclick = () => loadPage(Math.max(0, curPage - 1));
+$('pgNext').onclick = () => loadPage(Math.min(pages.length - 1, curPage + 1));
+$('itName').addEventListener('change', () => { if (items[sel]) pushHist(); });
+$('selLabel').onchange = e => { if (items[sel]){ pushHist(); items[sel].label = e.target.value; draw(); renderList(); } };
+$('cap').oninput = e => { if (items[sel]){ items[sel].caption = e.target.value; draw(); renderList(); } };
+['bx1','by1','bx2','by2'].forEach((id,k) => {
+  $(id).addEventListener('change', () => { if (items[sel]) pushHist(); });
+  $(id).oninput = e => {
+  if (!items[sel]) return;
+  const v = +e.target.value || 0;
+  const b = items[sel].bbox.slice();
+  b[k] = v;
+  b[0] = Math.min(b[0], b[2]-4); b[1] = Math.min(b[1], b[3]-4);
+  b[2] = Math.max(b[2], b[0]+4); b[3] = Math.max(b[3], b[1]+4);
+  items[sel].bbox = b.map(v=>Math.round(clamp(v,0, k%2? H:W)));
+  draw();
+  };
+});
+$('del').onclick = () => { if (sel>=0){ pushHist(); items.splice(sel,1); sel = Math.min(sel, items.length-1); syncPanel(); draw(); } };
+$('dup').onclick = () => {
+  if (sel<0) return;
+  pushHist();
+  const it = items[sel], b = it.bbox;
+  items.push({label:it.label, name:(it.name||'')+' 副本', caption:it.caption, bbox:[b[0]+16,b[1]+16,b[2]+16,b[3]+16]});
+  sel = items.length-1; syncPanel(); draw();
+};
+$('upZ').onclick = () => { if (sel<0||sel===items.length-1) return; pushHist(); [items[sel],items[sel+1]]=[items[sel+1],items[sel]]; sel++; syncPanel(); draw(); };
+$('dnZ').onclick = () => { if (sel<=0) return; pushHist(); [items[sel],items[sel-1]]=[items[sel-1],items[sel]]; sel--; syncPanel(); draw(); };
+$('undo').onclick = undo;
+$('redo').onclick = redo;
+
+// 画布尺寸：预设 + 自定义（自定义必须 16 的倍数）
+function snap16(v){ return Math.max(256, Math.min(2048, Math.round(v/16)*16)); }
+function applySize(w, h, quiet){
+  const sw = snap16(+w || 1024), sh = snap16(+h || 1536);
+  if (!quiet && (sw !== +w || sh !== +h)){
+    // 自动对齐到 16 的倍数，并告知（不阻挡）
+    const box = document.getElementById('chk');
+    if (box) box.innerHTML = `<div style="color:#ffb020">· 尺寸已自动对齐到 16 的倍数：${sw} × ${sh}（原输入 ${w} × ${h}）</div>` + box.innerHTML;
+  }
+  W = sw; H = sh;
+  $('cw').value = sw; $('ch').value = sh;
+  renderPages(); syncPanel(); fit();
+}
+$('sizeSel').onchange = e => {
+  const v = e.target.value;
+  if (v === 'custom'){
+    $('customWrap').style.display = 'block';
+    $('cw').value = W; $('ch').value = H;
+    return;
+  }
+  const [w,h] = v.split('x').map(Number);
+  applySize(w, h, true);
+  $('customWrap').style.display = 'none';
+};
+$('applySize').onclick = () => applySize($('cw').value, $('ch').value, false);
+['cw','ch'].forEach(id => $(id).addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') applySize($('cw').value, $('ch').value, false);
+}));
+$('fimg').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const im = new Image();
+  im.onload = () => { under = im; draw(); };
+  im.src = URL.createObjectURL(f);
+};
+$('toggleUnder').onclick = e => {
+  showUnder = !showUnder;
+  e.target.classList.toggle('on', showUnder);
+  e.target.textContent = '底图 ' + (showUnder?'开':'关');
+  draw();
+};
+$('fit').onclick = fit;
+
+// ---------- 输出 ----------
+function layoutJson(){
+  const its = items.map(it => {
+    const o = {
+      label: it.label,
+      caption: (it.caption || '').trim(),
+      bbox: [Math.round(it.bbox[0]), Math.round(it.bbox[1]), Math.round(it.bbox[2]), Math.round(it.bbox[3])]
+    };
+    if (it.label === 'text' && it.text) o.text = it.text;
+    return o;
+  }).filter(it => it.caption || it.text);
+  return {
+    width: W, height: H,
+    bbox_coord_space: 'abs',
+    bbox_format: 'xyxy',
+    summary: {
+      caption: $('sumCap').value.trim(),
+      meta: $('sumMeta').value.trim(),
+      canvas: $('sumCanvas').value
+    },
+    items: its
+  };
+}
+$('expJson').onclick = () => {
+  const j = layoutJson();
+  const s = JSON.stringify(j, null, 2);
+  $('out').value = s;
+  navigator.clipboard?.writeText(s).then(() => {}, () => {});
+  $('out').value = s;
+};
+
+// ---------- 质量检查 ----------
+function runChecks(){
+  const panels = items.filter(i=>i.label==='comic_panel');
+  const msgs = [];
+  if (panels.length === 0) msgs.push(['#ff8080','没有画格：至少画一个 comic_panel']);
+  if (panels.length >= 3)  msgs.push(['#ffb020','格数 '+panels.length+' ≥3：模型会回弹成规整网格，破格几乎失效。破格最多用 2 格 + 1 个叠上去的小格']);
+  // 重叠检测（叠格）
+  let overlaps = 0;
+  for (let i=0;i<panels.length;i++) for (let j=i+1;j<panels.length;j++){
+    const a=panels[i].bbox, b=panels[j].bbox;
+    if (a[0]<b[2] && b[0]<a[2] && a[1]<b[3] && b[1]<a[3]) overlaps++;
+  }
+  if (overlaps) msgs.push(['#22d3ee','有 '+overlaps+' 处格与格重叠：叠格要在 caption 里写「白边 + 投影」，否则会糊成一片']);
+  // 跨格：哪个框跨了几格（提示别把一条肢体拆成两个框）
+  for (const c of items){
+    const cnt = panels.filter(p=>{
+      if (p === c) return false;
+      const a=p.bbox, b=c.bbox;
+      return a[0]<b[2] && b[0]<a[2] && a[1]<b[3] && b[1]<a[3];
+    }).length;
+    if (cnt >= 2) msgs.push(['#a78bfa','「'+(c.name||c.label)+'」跨了 '+cnt+' 格：一条肢体要用一个框，别拆两半']);
+  }
+  // caption 厚度
+  items.forEach(it=>{
+    const n = (it.caption||'').trim().length;
+    if (n>0 && n<40)
+      msgs.push(['#ffb020','「'+(it.name||it.label)+'」的 caption 只有 '+n+' 字符，太薄：写清姿势/表情/衣着/光，至少 3 句']);
+  });
+  const noCap = items.filter(i=>(i.caption||'').trim()==='').length;
+  if (noCap) msgs.push(['#ff8080',noCap+' 个框没写 caption：导出时会被丢掉']);
+  if (!$('sumCap').value.trim()) msgs.push(['#ffb020','summary.caption 空着：整页画风/场景/光线没定调，成图会飘']);
+  if (!$('sumMeta').value.trim()) msgs.push(['#8b8b98','summary.meta 空着：可以写「黑白、不做网点、禁止网格化」这类硬约束']);
+  if (!msgs.length) msgs.push(['#34d399','检查通过']);
+  $('chk').innerHTML = msgs.map(([c,t])=>`<div style="color:${c}">· ${t}</div>`).join('');
+  return msgs;
+}
+
+// ---------- 编译成完整提示词 ----------
+// ===== 按《提示词生成模板》输出（模板取自四个真实源文件） =====
+
+// 标准负面词：v7_sfx 那份 24 项，四份源文件里最全的一档
+const STD_NEG = [
+  'colour','colorful','screentone','halftone dots','gradient mesh','photorealistic','3d render',
+  'blurry','lowres','extra limbs','extra fingers','deformed hands','deformed face','duplicate character',
+  'garbled text','unreadable lettering','watermark','signature','cropped head',
+  'equal rectangles','symmetric layout','flat panels','no shadow','full page border'
+].join(', ');
+
+// 标准 meta：版面契约 + 分离手段 + 三条硬约束（模板 §三 的公式）
+const STD_META = 'layered page built like paper on a table: {上层}、{下层}、{纸片卡}、{横条}。' +
+  'White paper margins, a thin white edge highlight and soft grey drop shadows separate the layers. ' +
+  'Black and white only, no colour, no screentone, no equal grid.';
+
+// 完整提示词 = [POS] + Layout JSON + [NEG] + 标准负面词（与源文件同格式）
+function promptText(){
+  const j = layoutJson();
+  return '[POS]\n' + JSON.stringify(j, null, 2) + '\n[NEG]\n' + STD_NEG + '\n';
+}
+
+$('fillMeta').onclick = () => {
+  const el = $('sumMeta');
+  el.value = el.value.trim() ? (el.value.trim() + ' ' + STD_META) : STD_META;
+  el.dispatchEvent(new Event('input'));
+};
+
+$('expFull').onclick = () => {
+  const s = promptText();
+  $('out').value = s;
+  navigator.clipboard?.writeText(s).then(()=>{}, ()=>{});
+  runChecks();
+};
+
+$('dlTxt').onclick = () => {
+  const s = promptText();
+  const b = new Blob([s], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = 'prompt.txt'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  $('out').value = s;
+  runChecks();
+};
+
+// 编辑时实时跑检查
+['cap','sumCap','sumMeta'].forEach(id => $(id).addEventListener('input', ()=>runChecks()));
+
+$('dlJson').onclick = () => {  const s = JSON.stringify(layoutJson(), null, 2);
+  const b = new Blob([s], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = 'layout.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+};
+$('dlPrev').onclick = () => {
+  const t = document.createElement('canvas');
+  t.width = W; t.height = H;
+  const c = t.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0,0,W,H);
+  items.forEach(it => {
+    const [x1,y1,x2,y2] = it.bbox;
+    c.fillStyle = hexA(COL[it.label], 0.12);
+    c.fillRect(x1,y1,x2-x1,y2-y1);
+    c.strokeStyle = COL[it.label]; c.lineWidth = 2;
+    c.strokeRect(x1,y1,x2-x1,y2-y1);
+    c.fillStyle = '#333'; c.font = '14px sans-serif';
+    c.fillText((it.caption||it.label).slice(0,40), x1+5, y1+18);
+  });
+  t.toBlob(b => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = 'layout_preview.png'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  }, 'image/png');
+};
+$('saveProj').onclick = () => {
+  syncSummary();
+  // v2 工程格式：整本多页；同时保留 W/H/items 顶层字段，旧版读也能用（读第 1 页）
+  const s = JSON.stringify({
+    version: 2,
+    W, H,
+    curPage,
+    pages: pages.map(p => ({
+      name: p.name,
+      items: p.items || [],
+      summary: p.summary || {caption:'', meta:'', canvas:'multi_panel'}
+    })),
+    // 兼容层
+    items: pages[0].items || [],
+    summary: pages[0].summary || {}
+  }, null, 2);
+  const b = new Blob([s], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = 'layout_proj.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+};
+$('fproj').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const j = JSON.parse(r.result);
+      W = j.W || j.width || 1024; H = j.H || j.height || 1536;
+      const clean = arr => (arr || []).map(it => ({
+        label: it.label, name: it.name || '', caption: it.caption||'',
+        text: it.text || '', shape: it.shape || 'rect',
+        bbox: it.bbox.map(Number)
+      }));
+      if (Array.isArray(j.pages) && j.pages.length){
+        pages = j.pages.map((p, i) => ({
+          name: p.name || ('第 ' + (i+1) + ' 页'),
+          items: clean(p.items),
+          sel: -1,
+          summary: p.summary || {caption:'', meta:'', canvas:'multi_panel'}
+        }));
+        curPage = Math.min(j.curPage || 0, pages.length - 1);
+      } else {
+        pages = [{ name: '第 1 页', items: clean(j.items), sel: -1,
+                   summary: j.summary || {caption:'', meta:'', canvas:'multi_panel'} }];
+        curPage = 0;
+      }
+      hist = []; fut = [];
+      loadPage(curPage); fit();
+    }catch(err){ alert('工程文件解析失败：' + err.message); }
+  };
+  r.readAsText(f);
+};
+
+// ---------- 键盘 ----------
+window.addEventListener('keydown', e => {
+  if (/input|textarea|select/i.test(e.target.tagName)) return;
+  if (e.key === 'Delete' || e.key === 'Backspace'){
+    if (sel>=0){ items.splice(sel,1); sel = Math.min(sel, items.length-1); syncPanel(); draw(); }
+    e.preventDefault(); return;
+  }
+  const step = e.shiftKey ? 10 : 1;
+  if (e.key.startsWith('Arrow') && sel>=0){
+    const b = items[sel].bbox.slice();
+    if (e.key==='ArrowLeft'){ b[0]-=step; b[2]-=step; }
+    if (e.key==='ArrowRight'){ b[0]+=step; b[2]+=step; }
+    if (e.key==='ArrowUp'){ b[1]-=step; b[3]-=step; }
+    if (e.key==='ArrowDown'){ b[1]+=step; b[3]+=step; }
+    items[sel].bbox = b.map(v=>Math.round(clamp(v,0,4096)));
+    syncPanel(); draw(); e.preventDefault();
+  }
+  if (e.ctrlKey && e.key.toLowerCase()==='d'){ $('dup').click(); e.preventDefault(); }
+  if (e.ctrlKey && e.key.toLowerCase()==='z'){ e.shiftKey ? redo() : undo(); e.preventDefault(); }
+  if (e.ctrlKey && e.key.toLowerCase()==='y'){ redo(); e.preventDefault(); }
+});
+
+window.addEventListener('resize', resize);
+
+// 初始
+resize();
+renderPages();
+syncPanel();
+})();
+</script>
+</body>
+</html>

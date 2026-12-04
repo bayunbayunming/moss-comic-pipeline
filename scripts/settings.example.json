@@ -1,0 +1,7 @@
+{
+  "comfy_host": "http://127.0.0.1:8188",
+  "comfy_input": "C:/ComfyUI/input",
+  "comfy_output": "C:/ComfyUI/output",
+  "output_subdir": "custom",
+  "font_dir": "../fonts"
+}

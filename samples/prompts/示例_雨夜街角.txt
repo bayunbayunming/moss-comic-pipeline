@@ -1,0 +1,52 @@
+[POS]
+{
+  "width": 1024,
+  "height": 1536,
+  "bbox_coord_space": "abs",
+  "bbox_format": "xyxy",
+  "summary": {
+    "caption": "Black and white manga page with hand lettered japanese sound effects and one speech balloon. A rainy street corner at night with an old vending machine, wet asphalt, a shuttered shopfront, a street lamp throwing a hard pool of light. Clean anime lineart, pure black and white ink, flat grey shadow fills, hard-edged cel shadows, no screentone dots.",
+    "meta": "layered page built like paper on a table: an upper unframed band cut by a single diagonal ink line, a large lower drawing with NO drawn frame that bleeds off the left, right and bottom edges, an irregular quadrilateral close-up card pasted at the lower left, and a wide horizontal strip crossing in front of everything at the bottom. White paper margins, a thin white edge highlight and soft grey drop shadows separate the layers. Black and white only, no colour, no screentone, no equal grid.",
+    "canvas": "multi_panel"
+  },
+  "items": [
+    {
+      "label": "comic_panel",
+      "caption": "The upper drawing is a narrow band across the top of the page and has NO drawn frame or border, the art bleeding straight into the page, its lower edge cut by a diagonal ink line. A young woman in a light trench coat stands under one umbrella beneath the street lamp, seen from a low angle, looking away from the lamp toward the dark side of the street, rain falling in thin white lines, the vending machine glowing behind her. Far layer: softer lines, lighter grey fills.",
+      "bbox": [0, 0, 1024, 560]
+    },
+    {
+      "label": "object",
+      "caption": "A single heavy diagonal ink line crossing the whole page from the left edge a little above the middle up to the right edge higher still, slightly curved like one brush stroke, no other border line anywhere on the page.",
+      "bbox": [0, 470, 1024, 630]
+    },
+    {
+      "label": "comic_panel",
+      "caption": "The lower drawing fills the whole lower part of the page and has NO drawn frame or border, bleeding off the left, right and bottom edges. She squats on the wet pavement under the lamp, one hand holding the umbrella tilted back over her shoulder, the other hand picking up a dropped key from the ground, rain splashing in small white sparks around her shoes, her reflection doubled in the puddle under her. Near layer: crisp thick black outlines, darker grey fills. A jagged hand lettered japanese onomatopoeia ざあっ is drawn in heavy black ink in the upper right of this drawing, as brush strokes with a white outline so it reads over the art.",
+      "bbox": [0, 560, 1024, 1536]
+    },
+    {
+      "label": "object",
+      "caption": "An irregular quadrilateral photo card pasted at the lower left corner, hugging the left page edge, tilted a few degrees: its right border runs diagonally down to the lower left and its bottom border slants up to the right. A thick paper edge with a thin white highlight along the top and left, a hard thin contact shadow under its lower right corner and a wide soft shadow falling across the drawing behind it.",
+      "bbox": [0, 1090, 380, 1440]
+    },
+    {
+      "label": "character",
+      "caption": "Inside that card: a close-up of her face three-quarter view, eyes half closed, rain on her lashes, a strand of wet hair across her cheek, the collar of the trench coat at the bottom edge of the card.",
+      "bbox": [10, 1100, 368, 1430]
+    },
+    {
+      "label": "comic_panel",
+      "caption": "A wide horizontal strip across the bottom right, its top and bottom borders heavy black ink lines, a narrow white paper margin and a soft drop shadow along its top edge so it clearly sits in front of the drawing behind it: seen from above, her open hand holding the brass key, rain drops beading on the metal, the wet pavement filling the rest of the strip. A hand lettered ぴしゃ is drawn in black ink at the right end of the strip.",
+      "bbox": [330, 1150, 1024, 1400]
+    },
+    {
+      "label": "text",
+      "text": "……あった。",
+      "caption": "A round white speech balloon with a thin black outline sitting in the upper left of the bottom strip, its tail pointing up toward the drawing above, holding one short japanese line hand lettered in bold black manga lettering, the last character a little smaller.",
+      "bbox": [360, 1175, 660, 1300]
+    }
+  ]
+}
+[NEG]
+colour, colorful, screentone, halftone dots, gradient mesh, photorealistic, 3d render, blurry, lowres, extra limbs, extra fingers, deformed hands, deformed face, duplicate character, garbled text, unreadable lettering, watermark, signature, cropped head, equal rectangles, symmetric layout, flat panels, no shadow, full page border

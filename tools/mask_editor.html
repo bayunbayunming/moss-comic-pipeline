@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>蒙版工具 v2</title>
+<style>
+  :root{--bg:#17171a;--panel:#242429;--line:#3a3a44;--fg:#ececf0;--accent:#ff4d4d;--cy:#22d3ee;}
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+    font:13px/1.5 "Microsoft YaHei",system-ui,sans-serif;overflow:hidden;user-select:none;}
+  #wrap{display:flex;height:100%;}
+  #side{width:216px;flex:0 0 216px;background:var(--panel);border-right:1px solid var(--line);
+    padding:10px;overflow-y:auto;}
+  #side h3{margin:12px 0 6px;font-size:12px;color:#8b8b98;font-weight:600;letter-spacing:.5px;}
+  #side h3:first-child{margin-top:0;}
+  .row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+  button{background:#32323a;color:var(--fg);border:1px solid var(--line);border-radius:6px;
+    padding:6px 9px;cursor:pointer;font-size:12px;}
+  button:hover{background:#3e3e48;}
+  button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+  button.wide{width:100%;text-align:left;}
+  button.sm{padding:4px 7px;font-size:11px;}
+  input[type=range]{width:100%;margin:2px 0 6px;}
+  label.file{display:block;background:#32323a;border:1px dashed var(--line);border-radius:6px;
+    padding:8px;text-align:center;cursor:pointer;margin-bottom:8px;font-size:12px;}
+  label.file:hover{background:#3e3e48;}
+  input[type=file]{display:none;}
+  .val{float:right;color:var(--cy);font-variant-numeric:tabular-nums;}
+  #main{flex:1;position:relative;overflow:hidden;background:#0e0e10;}
+  #cv{position:absolute;left:0;top:0;}
+  #ring{position:absolute;border:1px solid #000;border-radius:50%;pointer-events:none;
+    box-shadow:0 0 0 1px #fff inset,0 0 0 1px #fff;display:none;}
+  #bar{position:absolute;left:0;right:0;bottom:0;height:26px;background:#1c1c20ee;
+    border-top:1px solid var(--line);color:#9a9aa6;font-size:11px;display:flex;
+    align-items:center;gap:14px;padding:0 10px;font-variant-numeric:tabular-nums;}
+  #bar b{color:var(--fg);font-weight:600;}
+  #mstat{color:#8b8b98;}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="side">
+    <h3>图像</h3>
+    <label class="file">载入图片<input type="file" id="fimg" accept="image/*"></label>
+    <label class="file">载入蒙版续画<input type="file" id="fmask" accept="image/*"></label>
+
+    <h3>笔头</h3>
+    <div class="row">
+      <button id="tBrush" class="wide">🖌 涂抹（画笔）</button>
+      <button id="tErase" class="wide">🩹 擦除</button>
+      <button id="tRect"  class="wide">▭ 矩形（拖动）</button>
+      <button id="tEllipse" class="wide">◯ 椭圆 / 圆（拖动）</button>
+      <button id="tLasso" class="wide">✎ 套索（自由圈选）</button>
+      <button id="tPoly"  class="wide">⬠ 多边形（逐点点击，双击闭合）</button>
+      <button id="tWand"  class="wide">✨ 魔棒（按颜色选连通区）</button>
+    </div>
+    <div>魔棒容差 <span class="val" id="tolv">28</span><span style="clear:both"></span></div>
+    <input type="range" id="tol" min="4" max="120" value="28">
+    <div>笔头直径 <span class="val" id="szv">40</span><span style="clear:both"></span></div>
+    <input type="range" id="size" min="2" max="400" value="40">
+    <div class="row">
+      <button class="sm" data-sz="12">12</button>
+      <button class="sm" data-sz="28">28</button>
+      <button class="sm" data-sz="60">60</button>
+      <button class="sm" data-sz="120">120</button>
+      <button class="sm" data-sz="240">240</button>
+    </div>
+
+    <h3>编辑</h3>
+    <div class="row">
+      <button id="undo">↶ 撤销</button>
+      <button id="clear">清空</button>
+      <button id="invert">反选</button>
+    </div>
+    <div>扩展 / 收缩 <span class="val" id="gv">8</span> px<span style="clear:both"></span></div>
+    <input type="range" id="grow" min="1" max="60" value="8">
+    <div class="row">
+      <button id="growBtn">＋ 扩展</button>
+      <button id="shrinkBtn">－ 收缩</button>
+      <button id="featherSel">柔化边缘</button>
+    </div>
+    <label class="file">按 Layout JSON 框选格子<input type="file" id="fjson" accept=".json,application/json"></label>
+
+    <h3>反推遮罩</h3>
+    <div style="font-size:11px;color:#8b8b98;margin-bottom:6px;line-height:1.5">
+      手里已经有一张「处理过的图」（黑块图 / 挖空图）时用这个：自动比对出遮罩，不用再手工涂。
+    </div>
+    <label class="file">① 原图<input type="file" id="fbase" accept="image/*"></label>
+    <label class="file">② 处理后的图（黑块 or 挖空 PNG）<input type="file" id="fdiff" accept="image/*"></label>
+    <div>差异阈值 <span class="val" id="dtv">12</span><span style="clear:both"></span></div>
+    <input type="range" id="dth" min="2" max="120" value="12">
+    <div class="row">
+      <button id="doReverse" class="wide">⟲ 反推成遮罩</button>
+      <button id="addReverse" class="wide">＋ 反推结果叠加到现有遮罩</button>
+    </div>
+
+    <h3>视图</h3>
+    <div class="row">
+      <button id="fit">适应窗口</button>
+      <button id="z100">1:1</button>
+      <button id="zoomIn">＋</button>
+      <button id="zoomOut">－</button>
+      <button id="maskOnly">只看遮罩</button>
+    </div>
+    <div id="mstat">未载入图片</div>
+
+    <h3>导出</h3>
+    <div>边缘羽化 <span class="val" id="fv">0</span><span style="clear:both"></span></div>
+    <input type="range" id="feather" min="0" max="40" value="0">
+    <div class="row">
+      <button id="expMask"  class="wide">蒙版 PNG（白=遮罩）</button>
+      <button id="expBlack" class="wide">填黑图 PNG</button>
+      <button id="expCut"   class="wide">挖空图 PNG（透明）</button>
+    </div>
+  </div>
+
+  <div id="main">
+    <canvas id="cv"></canvas>
+    <div id="ring"></div>
+    <div id="bar">
+      <span>坐标 <b id="px">–</b></span>
+      <span>笔头 <b id="pb">40</b> px</span>
+      <span>缩放 <b id="pz">100%</b></span>
+      <span>遮罩 <b id="pm">0.00%</b></span>
+      <span style="margin-left:auto;color:#6a6a76">滚轮缩放 · 空格/中键拖动 · Ctrl+Z 撤销 · [ ] 笔头</span>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const main = document.getElementById('main'), ring = document.getElementById('ring');
+  const szEl = document.getElementById('size'), szv = document.getElementById('szv');
+  const feEl = document.getElementById('feather'), fv = document.getElementById('fv');
+  const tolEl = document.getElementById('tol'), tolv = document.getElementById('tolv');
+  const growEl = document.getElementById('grow'), gv = document.getElementById('gv');
+  const dthEl = document.getElementById('dth'), dtv = document.getElementById('dtv');
+  const elPx = document.getElementById('px'), elPb = document.getElementById('pb'),
+        elPz = document.getElementById('pz'), elPm = document.getElementById('pm'),
+        mstat = document.getElementById('mstat');
+
+  // 图层
+  const imgCv = document.createElement('canvas'), imgCtx = imgCv.getContext('2d');
+  const maskCv = document.createElement('canvas'), maskCtx = maskCv.getContext('2d');
+  const tintCv = document.createElement('canvas'), tintCtx = tintCv.getContext('2d');
+  let img = null, tool = 'brush', maskOnly = false, tintDirty = true;
+
+  // 视图
+  let scale = 1, ox = 0, oy = 0;
+
+  // 交互
+  let drawing = false, lastX = 0, lastY = 0, startX = 0, startY = 0;
+  let panning = false, panX = 0, panY = 0;
+  let spaceDown = false;
+  let poly = [];
+  let lassoPts = [];
+  let previewPts = [];
+  const undoStack = [];
+
+  const BTN = {brush:'tBrush', erase:'tErase', rect:'tRect', poly:'tPoly',
+               ellipse:'tEllipse', lasso:'tLasso', wand:'tWand'};
+  function setTool(t){
+    tool = t; poly = [];
+    for (const k in BTN) document.getElementById(BTN[k]).classList.toggle('on', k === t);
+    requestRender();
+  }
+  Object.keys(BTN).forEach(k => document.getElementById(BTN[k]).onclick = () => setTool(k));
+
+  szEl.oninput = () => { szv.textContent = szEl.value; elPb.textContent = szEl.value; updateRing(); };
+  document.querySelectorAll('[data-sz]').forEach(b => b.onclick = () => {
+    szEl.value = b.dataset.sz; szEl.dispatchEvent(new Event('input'));
+  });
+  feEl.oninput = () => fv.textContent = feEl.value;
+
+  // ---------- 视图 ----------
+  function resizeCanvas(){
+    cv.width = main.clientWidth; cv.height = main.clientHeight - 26;
+  }
+  function fitView(){
+    if (!img) return;
+    const w = cv.width, h = cv.height - 20;
+    scale = Math.min(w / imgCv.width, h / imgCv.height);
+    ox = (cv.width - imgCv.width * scale) / 2;
+    oy = (cv.height - imgCv.height * scale) / 2;
+    elPz.textContent = Math.round(scale*100) + '%';
+    requestRender(); updateRing();
+  }
+  function setZoom(ns, cx, cy){
+    ns = Math.max(0.05, Math.min(8, ns));
+    cx = cx === undefined ? cv.width/2 : cx;
+    cy = cy === undefined ? cv.height/2 : cy;
+    const ix = (cx - ox) / scale, iy = (cy - oy) / scale;
+    scale = ns; ox = cx - ix * scale; oy = cy - iy * scale;
+    elPz.textContent = Math.round(scale*100) + '%';
+    requestRender(); updateRing();
+  }
+  document.getElementById('fit').onclick = fitView;
+  document.getElementById('z100').onclick = () => setZoom(1);
+  document.getElementById('zoomIn').onclick = () => setZoom(scale*1.25);
+  document.getElementById('zoomOut').onclick = () => setZoom(scale/1.25);
+  document.getElementById('maskOnly').onclick = e => {
+    maskOnly = !maskOnly;
+    e.target.classList.toggle('on', maskOnly);
+    requestRender();
+  };
+
+  main.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = cv.getBoundingClientRect();
+    setZoom(scale * (e.deltaY < 0 ? 1.12 : 1/1.12), e.clientX - r.left, e.clientY - r.top);
+  }, { passive:false });
+
+  // ---------- 坐标 ----------
+  function toImg(e){
+    const r = cv.getBoundingClientRect();
+    return [ (e.clientX - r.left - ox) / scale, (e.clientY - r.top - oy) / scale ];
+  }
+  function inImg(x, y){
+    return x >= 0 && y >= 0 && x < imgCv.width && y < imgCv.height;
+  }
+
+  function updateRing(){
+    if (!img || tool === 'rect' || tool === 'poly'){ ring.style.display = 'none'; return; }
+    const d = +szEl.value * scale;
+    ring.style.width = ring.style.height = Math.max(2, d) + 'px';
+    ring.style.marginLeft = ring.style.marginTop = (-d/2) + 'px';
+    ring.style.display = 'block';
+  }
+
+  // ---------- 渲染 ----------
+  let raf = 0;
+  function requestRender(){ if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+
+  function rebuildTint(){
+    tintCv.width = maskCv.width; tintCv.height = maskCv.height;
+    tintCtx.clearRect(0,0,tintCv.width,tintCv.height);
+    tintCtx.drawImage(maskCv, 0, 0);
+    tintCtx.globalCompositeOperation = 'source-in';
+    tintCtx.fillStyle = '#ff3b3b';
+    tintCtx.fillRect(0,0,tintCv.width,tintCv.height);
+    tintDirty = false;
+  }
+
+  function render(){
+    if (!img) return;
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.fillStyle = '#0e0e10';
+    ctx.fillRect(0,0,cv.width,cv.height);
+    ctx.save();
+    ctx.translate(ox, oy); ctx.scale(scale, scale);
+    if (!maskOnly){
+      ctx.drawImage(imgCv, 0, 0);
+      if (tintDirty) rebuildTint();
+      ctx.globalAlpha = 0.5;
+      ctx.drawImage(tintCv, 0, 0);
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.fillStyle = '#fff'; ctx.fillRect(0,0,maskCv.width,maskCv.height);
+      ctx.fillStyle = '#ff3b3b'; ctx.fillRect(0,0,maskCv.width,maskCv.height);
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.drawImage(maskCv, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#fff';
+    }
+    // 多边形预览
+    if (tool === 'poly' && poly.length){
+      ctx.strokeStyle = 'var(--cy)'; ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2/scale;
+      ctx.beginPath(); ctx.moveTo(poly[0][0], poly[0][1]);
+      for (let i=1;i<poly.length;i++) ctx.lineTo(poly[i][0], poly[i][1]);
+      ctx.stroke();
+      for (const [x,y] of poly){ ctx.beginPath(); ctx.arc(x,y,3/scale,0,7); ctx.fillStyle='#22d3ee'; ctx.fill(); }
+    }
+    // 矩形预览
+    if (drawing && tool === 'rect'){
+      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2/scale;
+      ctx.strokeRect(Math.min(startX,lastX), Math.min(startY,lastY),
+                     Math.abs(lastX-startX), Math.abs(lastY-startY));
+    }
+    // 椭圆预览
+    if (drawing && tool === 'ellipse'){
+      const cx=(startX+lastX)/2, cy=(startY+lastY)/2;
+      const rx=Math.abs(lastX-startX)/2, ry=Math.abs(lastY-startY)/2;
+      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2/scale;
+      ctx.beginPath(); ctx.ellipse(cx,cy,Math.max(rx,0.5),Math.max(ry,0.5),0,0,Math.PI*2); ctx.stroke();
+    }
+    // 套索预览
+    if (drawing && tool === 'lasso' && lassoPts.length > 1){
+      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2/scale;
+      ctx.beginPath(); ctx.moveTo(lassoPts[0][0], lassoPts[0][1]);
+      for (let i=1;i<lassoPts.length;i++) ctx.lineTo(lassoPts[i][0], lassoPts[i][1]);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ---------- 遮罩绘制 ----------
+  let statTimer = 0;
+  function paintSeg(x0,y0,x1,y1){
+    maskCtx.save();
+    maskCtx.globalCompositeOperation = (tool === 'erase') ? 'destination-out' : 'source-over';
+    maskCtx.strokeStyle = '#fff';
+    maskCtx.lineWidth = +szEl.value;
+    maskCtx.lineCap = 'round'; maskCtx.lineJoin = 'round';
+    maskCtx.beginPath(); maskCtx.moveTo(x0,y0); maskCtx.lineTo(x1,y1); maskCtx.stroke();
+    // 起笔点补圆（单击也留点）
+    maskCtx.beginPath(); maskCtx.arc(x1,y1,+szEl.value/2,0,7); maskCtx.fillStyle='#fff'; maskCtx.fill();
+    maskCtx.restore();
+    tintDirty = true;
+  }
+
+  // ---------- 魔棒：按颜色选连通区 ----------
+  function magicWand(sx, sy){
+    const W = imgCv.width, H = imgCv.height;
+    const px = Math.floor(sx), py = Math.floor(sy);
+    if (px < 0 || py < 0 || px >= W || py >= H) return;
+    const src = imgCtx.getImageData(0, 0, W, H).data;
+    const tol = +tolEl.value;
+    const i0 = (py * W + px) * 4;
+    const r0 = src[i0], g0 = src[i0+1], b0 = src[i0+2];
+    // 灰度差 + 亮度差，两者取大，避免纯灰度图判不出
+    const near = (i) => {
+      const r = src[i], g = src[i+1], b = src[i+2];
+      const dg = Math.abs((r*0.299+g*0.587+b*0.114) - (r0*0.299+g0*0.587+b0*0.114));
+      const dc = Math.max(Math.abs(r-r0), Math.abs(g-g0), Math.abs(b-b0));
+      return dg <= tol && dc <= tol * 1.6;
+    };
+    const visited = new Uint8Array(W*H);
+    const stack = [py*W+px];
+    const out = new ImageData(W, H);
+    const o = out.data;
+    while (stack.length){
+      const idx = stack.pop();
+      if (visited[idx]) continue;
+      visited[idx] = 1;
+      const i = idx*4;
+      if (!near(i)) continue;
+      o[i] = 255; o[i+1] = 255; o[i+2] = 255; o[i+3] = 255;
+      const x = idx % W, y = (idx / W) | 0;
+      if (x > 0) stack.push(idx-1);
+      if (x < W-1) stack.push(idx+1);
+      if (y > 0) stack.push(idx-W);
+      if (y < H-1) stack.push(idx+W);
+    }
+    const tmp = document.createElement('canvas');
+    tmp.width = W; tmp.height = H;
+    tmp.getContext('2d').putImageData(out, 0, 0);
+    maskCtx.drawImage(tmp, 0, 0);
+    tintDirty = true;
+  }
+
+  // ---------- 选区形态运算（扩展 / 收缩 / 柔化） ----------
+  // 用「模糊 + 阈值」实现：半径 r 的模糊后取阈值，就能整体外扩/内缩 r 像素
+  function morphMask(mode, r){
+    const W = maskCv.width, H = maskCv.height;
+    const t = document.createElement('canvas'); t.width = W; t.height = H;
+    const tc = t.getContext('2d');
+    tc.filter = `blur(${r}px)`;
+    tc.drawImage(maskCv, 0, 0);
+    tc.filter = 'none';
+    const d = tc.getImageData(0, 0, W, H), p = d.data;
+    // 扩展：模糊后 alpha>16 就算；收缩：>238 才算；柔化：保留模糊值
+    const lo = 16, hi = 238;
+    for (let i=0;i<p.length;i+=4){
+      const a = p[i+3];
+      let v;
+      if (mode === 'grow') v = a > lo ? 255 : 0;
+      else if (mode === 'shrink') v = a > hi ? 255 : 0;
+      else v = a;                       // 柔化：原样保留
+      p[i]=p[i+1]=p[i+2]=255; p[i+3]=v;
+    }
+    tc.putImageData(d, 0, 0);
+    maskCtx.clearRect(0,0,W,H);
+    maskCtx.drawImage(t, 0, 0);
+    tintDirty = true;
+    computeStat(); requestRender();
+  }
+
+  // ---------- 从成图反推遮罩 ----------
+  // 两种模式自动判断：
+  //   A. 处理后那张带透明（挖空图）→ 直接取 alpha==0 的区域
+  //   B. 否则走像素差比对（原图 vs 黑块图/改动后的图）
+  let revBase = null, revDiff = null;   // {img, url}
+
+  function loadToCanvas(file, cb){
+    const u = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => cb(im, u);
+    im.src = u;
+  }
+
+  function reverseMask(append){
+    const W = maskCv.width, H = maskCv.height;
+    if (!revDiff){
+      alert('先选「② 处理后的图」');
+      return;
+    }
+    // 用遮罩的画布尺寸作为基准；两张图等比缩放到这个尺寸
+    const c1 = document.createElement('canvas'); c1.width = W; c1.height = H;
+    const c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
+    const x1 = c1.getContext('2d'), x2 = c2.getContext('2d');
+    if (revBase) x1.drawImage(revBase, 0, 0, W, H);
+    x2.drawImage(revDiff, 0, 0, W, H);
+
+    const d2 = x2.getImageData(0, 0, W, H).data;
+    // A. 有透明像素 → 挖空图模式
+    let hasAlpha = false;
+    for (let i=3;i<d2.length;i+=4){ if (d2[i] < 16){ hasAlpha = true; break; } }
+
+    const out = new ImageData(W, H);
+    const o = out.data;
+    const th = +dthEl.value;
+
+    if (hasAlpha && !revBase){
+      for (let i=0;i<d2.length;i+=4){
+        const on = d2[i+3] < 16;
+        o[i]=o[i+1]=o[i+2]=255; o[i+3] = on ? 255 : 0;
+      }
+    } else {
+      if (!revBase){ alert('像素差模式需要同时选「① 原图」'); return; }
+      const d1 = x1.getImageData(0, 0, W, H).data;
+      const dbase = x1.getImageData(0, 0, W, H).data;
+      for (let i=0;i<d1.length;i+=4){
+        const diff = Math.max(
+          Math.abs(dbase[i]   - d2[i]),
+          Math.abs(dbase[i+1] - d2[i+1]),
+          Math.abs(dbase[i+2] - d2[i+2])
+        );
+        o[i]=o[i+1]=o[i+2]=255; o[i+3] = diff > th ? 255 : 0;
+      }
+    }
+
+    const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H;
+    tmp.getContext('2d').putImageData(out, 0, 0);
+    if (!append){ maskCtx.clearRect(0,0,W,H); } else { pushUndo(); }
+    maskCtx.drawImage(tmp, 0, 0);
+    tintDirty = true; computeStat(); requestRender();
+    mstat.innerHTML = `反推模式：<b style="color:#22d3ee">${hasAlpha && !revBase ? '透明通道' : '像素差'}</b><br>` + mstat.innerHTML;
+  }
+
+  // ---------- 按 Layout JSON 框选格子 ----------
+  function importLayoutJson(file){
+    const fr = new FileReader();
+    fr.onload = () => {
+      try{
+        let j = JSON.parse(fr.result);
+        // 兼容两种：MOSS layout（items / width,height）与设计器工程（W,H / items）
+        const items = j.items || [];
+        const LW = j.width || j.W || maskCv.width;
+        const LH = j.height || j.H || maskCv.height;
+        if (!items.length) throw new Error('这个 JSON 里没有 items');
+        pushUndo();
+        const sx = maskCv.width / LW, sy = maskCv.height / LH;   // 尺寸不一致时按比例缩放
+        maskCtx.save();
+        maskCtx.globalCompositeOperation = 'source-over';
+        maskCtx.fillStyle = '#fff';
+        let n = 0;
+        for (const it of items){
+          // 只框 comic_panel（格子）；想连人物/物件一起框，把下面这行判断删掉
+          if (it.label && it.label !== 'comic_panel') continue;
+          const b = it.bbox; if (!Array.isArray(b) || b.length !== 4) continue;
+          maskCtx.fillRect(b[0]*sx, b[1]*sy, (b[2]-b[0])*sx, (b[3]-b[1])*sy);
+          n++;
+        }
+        maskCtx.restore();
+        tintDirty = true; computeStat(); requestRender();
+        mstat.innerHTML = `已按 JSON 框选 <b style="color:#22d3ee">${n}</b> 个格子<br>` + mstat.innerHTML;
+      }catch(err){
+        alert('Layout JSON 解析失败：' + err.message);
+      }
+    };
+    fr.readAsText(file);
+  }
+
+  function pushUndo(){    try{
+      undoStack.push(maskCtx.getImageData(0,0,maskCv.width,maskCv.height));
+      if (undoStack.length > 50) undoStack.shift();
+    }catch(e){}
+  }
+  function undo(){
+    const d = undoStack.pop(); if (!d) return;
+    maskCtx.putImageData(d,0,0); tintDirty = true;
+    scheduleStat(); requestRender();
+  }
+  function scheduleStat(){
+    if (statTimer) return;
+    statTimer = setTimeout(() => { statTimer = 0; computeStat(); }, 220);
+  }
+  function computeStat(){
+    if (!img) return;
+    const d = maskCtx.getImageData(0,0,maskCv.width,maskCv.height).data;
+    let on = 0;
+    for (let i=3;i<d.length;i+=4) if (d[i] > 127) on++;
+    const pct = 100 * on / (maskCv.width*maskCv.height);
+    elPm.textContent = pct.toFixed(2) + '%';
+    mstat.innerHTML = `遮罩 <b style="color:#22d3ee">${pct.toFixed(2)}%</b>　${on.toLocaleString()} px<br>图片 ${imgCv.width}×${imgCv.height}`;
+  }
+
+  // ---------- 载入 ----------
+  function loadImageFile(file){
+    const u = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      img = im;
+      imgCv.width = im.naturalWidth; imgCv.height = im.naturalHeight;
+      imgCtx.clearRect(0,0,imgCv.width,imgCv.height); imgCtx.drawImage(im,0,0);
+      maskCv.width = imgCv.width; maskCv.height = imgCv.height;
+      maskCtx.clearRect(0,0,maskCv.width,maskCv.height);
+      undoStack.length = 0; tintDirty = true;
+      resizeCanvas(); fitView(); computeStat();
+      document.title = '蒙版工具 v2 — ' + file.name;
+    };
+    im.src = u;
+  }
+
+  function loadMaskFile(file){
+    if (!img) return;
+    const u = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      pushUndo();
+      const t = document.createElement('canvas');
+      t.width = maskCv.width; t.height = maskCv.height;
+      const tc = t.getContext('2d');
+      tc.drawImage(im, 0, 0, t.width, t.height);
+      const d = tc.getImageData(0,0,t.width,t.height), p = d.data;
+      for (let i=0;i<p.length;i+=4){
+        const v = (p[i]*0.299 + p[i+1]*0.587 + p[i+2]*0.114) > 127 ? 255 : 0;
+        p[i]=p[i+1]=p[i+2]=255; p[i+3]=v;
+      }
+      tc.putImageData(d,0,0);
+      maskCtx.clearRect(0,0,maskCv.width,maskCv.height);
+      maskCtx.drawImage(t,0,0);
+      tintDirty = true; computeStat(); requestRender();
+    };
+    im.src = u;
+  }
+
+  // ---------- 鼠标 ----------
+  cv.addEventListener('contextmenu', e => e.preventDefault());
+
+  cv.addEventListener('pointerdown', e => {
+    if (!img) return;
+    const [x,y] = toImg(e);
+    if (e.button === 2){ poly = []; requestRender(); return; }
+    if (spaceDown || e.button === 1){
+      panning = true; panX = e.clientX - ox; panY = e.clientY - oy;
+      cv.setPointerCapture(e.pointerId); e.preventDefault(); return;
+    }
+    if (tool === 'poly'){ poly.push([x,y]); requestRender(); return; }
+    if (tool === 'rect' || tool === 'ellipse'){ pushUndo(); drawing = true; startX = lastX = x; startY = lastY = y;
+      cv.setPointerCapture(e.pointerId); requestRender(); return; }
+    if (tool === 'lasso'){ pushUndo(); drawing = true; lassoPts = [[x,y]]; lastX = x; lastY = y;
+      cv.setPointerCapture(e.pointerId); requestRender(); return; }
+    if (tool === 'wand'){ pushUndo(); magicWand(x, y); scheduleStat(); requestRender(); return; }
+    pushUndo(); drawing = true; lastX = x; lastY = y;
+    cv.setPointerCapture(e.pointerId);
+    paintSeg(x,y,x,y); scheduleStat(); requestRender();
+  });
+
+  cv.addEventListener('pointermove', e => {
+    const [x,y] = toImg(e);
+    elPx.textContent = Math.round(x) + ', ' + Math.round(y);
+    // 光标圈
+    const r = cv.getBoundingClientRect();
+    ring.style.left = (e.clientX - r.left) + 'px';
+    ring.style.top  = (e.clientY - r.top)  + 'px';
+    if (panning){ ox = e.clientX - panX; oy = e.clientY - panY; requestRender(); return; }
+    if (!drawing) return;
+    if (tool === 'rect' || tool === 'ellipse'){ lastX = x; lastY = y; requestRender(); return; }
+    if (tool === 'lasso'){ lassoPts.push([x,y]); lastX = x; lastY = y; requestRender(); return; }
+    paintSeg(lastX, lastY, x, y); lastX = x; lastY = y;
+    scheduleStat(); requestRender();
+  });
+
+  cv.addEventListener('pointerup', e => {
+    if (panning){ panning = false; return; }
+    if (!drawing) return;
+    drawing = false;
+    const [x,y] = toImg(e);
+    if (tool === 'rect'){
+      maskCtx.save(); maskCtx.fillStyle = '#fff';
+      maskCtx.fillRect(Math.min(startX,x), Math.min(startY,y), Math.abs(x-startX), Math.abs(y-startY));
+      maskCtx.restore(); tintDirty = true;
+    } else if (tool === 'ellipse'){
+      const cx = (startX + x) / 2, cy = (startY + y) / 2;
+      const rx = Math.abs(x - startX) / 2, ry = Math.abs(y - startY) / 2;
+      maskCtx.save(); maskCtx.fillStyle = '#fff';
+      maskCtx.beginPath(); maskCtx.ellipse(cx, cy, Math.max(rx,0.5), Math.max(ry,0.5), 0, 0, Math.PI*2);
+      maskCtx.fill(); maskCtx.restore(); tintDirty = true;
+    } else if (tool === 'lasso' && lassoPts.length > 2){
+      maskCtx.save(); maskCtx.fillStyle = '#fff';
+      maskCtx.beginPath(); maskCtx.moveTo(lassoPts[0][0], lassoPts[0][1]);
+      for (let i=1;i<lassoPts.length;i++) maskCtx.lineTo(lassoPts[i][0], lassoPts[i][1]);
+      maskCtx.closePath(); maskCtx.fill(); maskCtx.restore();
+      lassoPts = []; tintDirty = true;
+    }
+    scheduleStat(); requestRender();
+  });
+
+  cv.addEventListener('pointerleave', () => ring.style.display = 'none');
+  cv.addEventListener('pointerenter', () => updateRing());
+
+  cv.addEventListener('dblclick', () => {
+    if (!img || tool !== 'poly' || poly.length < 3) return;
+    pushUndo();
+    maskCtx.save(); maskCtx.fillStyle = '#fff';
+    maskCtx.beginPath(); maskCtx.moveTo(poly[0][0], poly[0][1]);
+    for (let i=1;i<poly.length;i++) maskCtx.lineTo(poly[i][0], poly[i][1]);
+    maskCtx.closePath(); maskCtx.fill(); maskCtx.restore();
+    poly = []; tintDirty = true; computeStat(); requestRender();
+  });
+
+  // ---------- 按钮 ----------
+  document.getElementById('undo').onclick = undo;
+  document.getElementById('growBtn').onclick = () => { pushUndo(); morphMask('grow', +growEl.value); };
+  document.getElementById('shrinkBtn').onclick = () => { pushUndo(); morphMask('shrink', +growEl.value); };
+  document.getElementById('featherSel').onclick = () => { pushUndo(); morphMask('feather', +growEl.value); };
+  growEl.oninput = () => gv.textContent = growEl.value;
+  tolEl.oninput = () => tolv.textContent = tolEl.value;
+  document.getElementById('fjson').onchange = e => {
+    if (e.target.files[0]) importLayoutJson(e.target.files[0]);
+  };
+  dthEl.oninput = () => dtv.textContent = dthEl.value;
+  document.getElementById('fbase').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    loadToCanvas(f, (im) => { revBase = im; });
+  };
+  document.getElementById('fdiff').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    loadToCanvas(f, (im) => { revDiff = im; });
+  };
+  document.getElementById('doReverse').onclick = () => { pushUndo(); reverseMask(false); };
+  document.getElementById('addReverse').onclick = () => reverseMask(true);
+  document.getElementById('clear').onclick = () => {
+    pushUndo(); maskCtx.clearRect(0,0,maskCv.width,maskCv.height);
+    tintDirty = true; computeStat(); requestRender();
+  };
+  document.getElementById('invert').onclick = () => {
+    pushUndo();
+    const d = maskCtx.getImageData(0,0,maskCv.width,maskCv.height), p = d.data;
+    for (let i=0;i<p.length;i+=4){ const on = p[i+3] > 127; p[i]=p[i+1]=p[i+2]=255; p[i+3]= on?0:255; }
+    maskCtx.putImageData(d,0,0); tintDirty = true; computeStat(); requestRender();
+  };
+
+  document.getElementById('fimg').onchange = e => { if (e.target.files[0]) loadImageFile(e.target.files[0]); };
+  document.getElementById('fmask').onchange = e => { if (e.target.files[0]) loadMaskFile(e.target.files[0]); };
+
+  document.addEventListener('dragover', e => e.preventDefault());
+  document.addEventListener('drop', e => {
+    e.preventDefault();
+    const f = e.dataTransfer.files[0]; if (!f) return;
+    if (!img) loadImageFile(f); else loadMaskFile(f);
+  });
+
+  // ---------- 导出 ----------
+  function featherMask(src, r){
+    if (!r) return src;
+    const t = document.createElement('canvas');
+    t.width = src.width; t.height = src.height;
+    const tc = t.getContext('2d');
+    tc.filter = `blur(${r}px)`;
+    tc.drawImage(src, 0, 0);
+    tc.filter = 'none';
+    return t;
+  }
+  function download(canvas, name){
+    canvas.toBlob(b => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    }, 'image/png');
+  }
+  function baseName(){ return (document.getElementById('fimg').files[0]?.name || 'image').replace(/\.[^.]+$/,''); }
+
+  document.getElementById('expMask').onclick = () => {
+    if (!img) return;
+    const f = +feEl.value;
+    const t = document.createElement('canvas');
+    t.width = maskCv.width; t.height = maskCv.height;
+    const tc = t.getContext('2d');
+    tc.fillStyle = '#000'; tc.fillRect(0,0,t.width,t.height);
+    tc.drawImage(featherMask(maskCv, f), 0, 0);
+    const d = tc.getImageData(0,0,t.width,t.height), p = d.data;
+    for (let i=0;i<p.length;i+=4){ const v = p[i+3]; p[i]=p[i+1]=p[i+2]=v; p[i+3]=255; }
+    tc.putImageData(d,0,0);
+    download(t, baseName() + '_mask.png');
+  };
+  document.getElementById('expBlack').onclick = () => {
+    if (!img) return;
+    const f = +feEl.value;
+    const t = document.createElement('canvas');
+    t.width = imgCv.width; t.height = imgCv.height;
+    const tc = t.getContext('2d');
+    tc.drawImage(imgCv,0,0);
+    const b = document.createElement('canvas');
+    b.width = t.width; b.height = t.height;
+    const bc = b.getContext('2d');
+    bc.fillStyle = '#000'; bc.fillRect(0,0,b.width,b.height);
+    bc.globalCompositeOperation = 'destination-in';
+    bc.drawImage(featherMask(maskCv, f), 0, 0);
+    tc.drawImage(b,0,0);
+    download(t, baseName() + '_masked_black.png');
+  };
+  document.getElementById('expCut').onclick = () => {
+    if (!img) return;
+    const f = +feEl.value;
+    const t = document.createElement('canvas');
+    t.width = imgCv.width; t.height = imgCv.height;
+    const tc = t.getContext('2d');
+    tc.drawImage(imgCv,0,0);
+    tc.globalCompositeOperation = 'destination-out';
+    tc.drawImage(featherMask(maskCv, f), 0, 0);
+    download(t, baseName() + '_masked_cut.png');
+  };
+
+  // ---------- 键盘 ----------
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space'){ spaceDown = true; cv.style.cursor = 'grab'; e.preventDefault(); }
+    if (e.ctrlKey && e.key.toLowerCase() === 'z'){ e.preventDefault(); undo(); }
+    if (e.key === '['){ szEl.value = Math.max(2, +szEl.value - Math.max(2, +szEl.value*0.15)); szEl.dispatchEvent(new Event('input')); }
+    if (e.key === ']'){ szEl.value = Math.min(400, +szEl.value + Math.max(2, +szEl.value*0.15)); szEl.dispatchEvent(new Event('input')); }
+    if (e.key === 'b') setTool('brush');
+    if (e.key === 'e') setTool('erase');
+    if (e.key === 'Escape'){ poly = []; requestRender(); }
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'Space'){ spaceDown = false; cv.style.cursor = 'crosshair'; }
+  });
+
+  window.addEventListener('resize', () => {
+    if (!img) { resizeCanvas(); return; }
+    const oldW = cv.width, oldH = cv.height;
+    resizeCanvas();
+    ox += (cv.width - oldW)/2; oy += (cv.height - oldH)/2;
+    requestRender();
+  });
+
+  // 初始化
+  resizeCanvas();
+  cv.width = main.clientWidth; cv.height = main.clientHeight - 26;
+  setTool('brush');
+  elPb.textContent = szEl.value;
+})();
+</script>
+</body>
+</html>

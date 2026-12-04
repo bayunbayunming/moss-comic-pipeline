@@ -1,0 +1,54 @@
+﻿name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Python 语法
+        run: |
+          python -m py_compile scripts/*.py tools/嵌字工具/*.py
+          echo "py ok"
+
+      - name: JSON 校验
+        run: |
+          python - <<'EOF'
+          import glob, json, sys
+          bad = []
+          for f in glob.glob("**/*.json", recursive=True):
+              try:
+                  json.load(open(f, encoding="utf-8-sig"))
+              except Exception as e:
+                  bad.append((f, str(e)))
+          for f, e in bad:
+              print(f"::error file={f}::{e}")
+          print("json ok" if not bad else "json FAILED")
+          sys.exit(1 if bad else 0)
+          EOF
+
+      - name: 隐私扫描（本机路径 / 用户名）
+        run: |
+          if grep -rInE 'C:\\\\Users\\\\|/home/[a-z0-9_-]+/|/Users/[a-z0-9_-]+/' \
+               --include='*.md' --include='*.py' --include='*.html' \
+               --include='*.json' --include='*.txt' . ; then
+            echo "::error::发现疑似本机绝对路径，请改成相对路径或占位符后再提交"
+            exit 1
+          fi
+          echo "privacy ok"
+
+      - name: 检查是否误提交 settings.json
+        run: |
+          if [ -f scripts/settings.json ]; then
+            echo "::error::scripts/settings.json 包含本机路径，不应提交（用 settings.example.json）"
+            exit 1
+          fi
+          echo "settings ok"

@@ -1,0 +1,19 @@
+﻿# 本地配置（含本机路径，绝不提交）
+scripts/settings.json
+settings.json
+
+# 产物
+scripts/归档/
+**/归档/
+**/test/
+**/output/
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
