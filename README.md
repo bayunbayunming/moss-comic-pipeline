@@ -65,9 +65,9 @@
 ---
 
 <p align="center">
-  <img src="docs/preview/layout.png" alt="版式示意（框线图）" width="720">
+  <img src="docs/preview/layout.png" alt="实际成页示例：分层版式 + 气泡台词 + 手写拟声" width="640">
   <br>
-  <sub>版式示意：四层无框出血 + 斜切纸片卡 + 底部横条（由分镜设计器直接导出，不含任何人体细节）</sub>
+  <sub>实际成页：上层无框出血被一道斜墨线切开 + 下层整幅出血 + 左下斜切纸片卡 + 底部横条压在最前；含气泡台词与手写拟声（全年龄内容）</sub>
 </p>
 
 <p align="center">
