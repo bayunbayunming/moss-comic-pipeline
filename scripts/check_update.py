@@ -17,7 +17,7 @@ import sys
 import urllib.request
 
 # 换成你自己的仓库
-DEFAULT_REPO = "OWNER/moss-comic-pipeline"
+DEFAULT_REPO = "bayunbayunming/moss-comic-pipeline"
 
 HERE = pathlib.Path(__file__).resolve().parent
 VERSION_FILE = HERE.parent / "VERSION"

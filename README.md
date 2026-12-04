@@ -98,7 +98,7 @@
 ## 30 秒装上
 
 ```bash
-git clone https://github.com/<你的账号>/moss-comic-pipeline.git
+git clone https://github.com/bayunbayunming/moss-comic-pipeline.git
 cd moss-comic-pipeline/scripts
 cp settings.example.json settings.json    # 然后改里面的三个路径
 python comfy_config.py                    # 自检：能读出你填的路径就算通
@@ -150,7 +150,7 @@ python run_prompt.py ../samples/prompts/示例_雨夜街角.txt \
 当前版本见 [`VERSION`](VERSION)，变更见 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ```bash
-python scripts/check_update.py <owner>/<repo>
+python scripts/check_update.py
 ```
 
 ## 贡献
