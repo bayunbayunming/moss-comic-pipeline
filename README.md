@@ -51,7 +51,7 @@
 
 | 你能做的 | 对应目录 / 位置 |
 |---|---|
-| **换台机器跑一遍，把踩到的坑告诉我** | [Issues](../../issues/new/choose) → 报错模板 |
+| **换台机器跑一遍，把踩到的坑告诉我** | [Issues](/issues/new/choose) → 报错模板 |
 | **试出一句更好用的提示词写法** | [contrib/](contrib/README.md) → 提交一个 md |
 | **把文档翻成英文** | `docs/` 下任意一份，提 PR |
 | **改脚本：加重试 / 加进度 / 写批量** | `scripts/` |
@@ -70,22 +70,7 @@
   <sub>实际成页：上层无框出血被一道斜墨线切开 + 下层整幅出血 + 左下斜切纸片卡 + 底部横条压在最前；含气泡台词与手写拟声（全年龄内容）</sub>
 </p>
 
-<p align="center">
-  <img src="docs/preview/sample.png" alt="实际成页（全年龄示例）" width="640">
-  <br>
-  <sub>实际成页示例：多格分层 + 气泡台词 + 手写拟声（全年龄内容）</sub>
-</p>
-
-<details>
-<summary>18+ 示例（可选，已打码）</summary>
-
-> 本仓库主仓库默认不放成人向成图。若维护者决定展示，用 `docs/preview/sample_censored.png`：
-> 性器官区域整块涂黑或像素化到看不出形状，只保留上半身构图与网点质感；不要用半透明马赛克。
-
-![18+ 示例（已打码）](docs/preview/sample_censored.png)
-
-同人创作，角色版权归原权利方所有，与官方无关。
-</details>
+<!-- 18+ 示例位置：如要展示，放一张打码图到 docs/preview/sample_censored.png 后在此加回折叠块 -->
 
 ---
 
@@ -174,7 +159,7 @@ python scripts/check_update.py <owner>/<repo>
 
 | 你想做什么 | 去哪 |
 |---|---|
-| 报错 / 跑不通 | [Issue：报错模板](../../issues/new/choose) |
+| 报错 / 跑不通 | [Issue：报错模板](/issues/new/choose) |
 | 有实战经验 | 按 [contrib/README.md](contrib/README.md) 提交一个 md（不碰核心文档） |
 | 挑错 / 翻英文 / 改脚本 | [CONTRIBUTING.md](CONTRIBUTING.md) 第三节写了各自的验收标准 |
 | 找活干 | 带 `good first issue` 标签的 issue（[候选清单](docs/贡献入口-issue草稿.md)） |

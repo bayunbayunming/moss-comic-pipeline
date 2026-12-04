@@ -26,4 +26,4 @@ labels: experience
 **反面**：哪种做法明确失败过
 
 
-> 详细规范见 [contrib/README.md](../contrib/README.md)。稳定结论会被并进 `docs/SKILL.md` 并在 CHANGELOG 记你的 ID。
+> 详细规范见 [contrib/README.md](../../contrib/README.md)。稳定结论会被并进 `docs/SKILL.md` 并在 CHANGELOG 记你的 ID。
